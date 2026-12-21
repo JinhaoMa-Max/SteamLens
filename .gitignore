@@ -1,0 +1,18 @@
+# R / RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+.Renviron.*
+*_cache/
+renv/library/
+renv/staging/
+
+# Local settings and private data
+.env
+.env.*
+!.env.example
+/local/
+.DS_Store
+Thumbs.db
