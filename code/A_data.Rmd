@@ -1,0 +1,833 @@
+---
+title: "SteamLens 成员 A：数据冻结、市场概览与相似游戏查询"
+subtitle: "冻结版本 v1.0-20261222"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    df_print: paged
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = FALSE,
+  fig.align = "center", out.width = "100%",
+  comment = "#>"
+)
+
+repo_root <- normalizePath(
+  if (file.exists("code/A_utils.R")) "." else "..",
+  winslash = "/", mustWork = TRUE
+)
+knitr::opts_knit$set(root.dir = repo_root)
+
+if (.Platform$OS.type == "windows" &&
+    !grepl("utf-8", Sys.getlocale("LC_CTYPE"), ignore.case = TRUE)) {
+  suppressWarnings(Sys.setlocale("LC_CTYPE", "Chinese (Simplified)_China.utf8"))
+}
+
+source(file.path(repo_root, "code/A_utils.R"), encoding = "UTF-8")
+library(ggplot2)
+library(dplyr)
+library(patchwork)
+
+theme_set(
+  theme_minimal(base_size = 11, base_family = "Microsoft YaHei") +
+    theme(
+      plot.title = element_text(face = "bold", size = 12),
+      plot.subtitle = element_text(colour = "grey35"),
+      panel.grid.minor = element_blank(),
+      legend.position = "bottom"
+    )
+)
+
+fig_dir <- file.path(repo_root, "figures/A")
+dir.create(fig_dir, showWarnings = FALSE, recursive = TRUE)
+
+save_fig <- function(p, name, width = 8.2, height = 4.6, dpi = 150) {
+  path <- file.path(fig_dir, name)
+  ggsave(
+    filename = path, plot = p, width = width, height = height,
+    dpi = dpi, device = ragg::agg_png, bg = "white"
+  )
+  knitr::include_graphics(path)
+}
+
+show_table <- function(x, caption = NULL, digits = 2, row.names = FALSE) {
+  knitr::kable(
+    x, caption = caption, digits = digits, row.names = row.names,
+    format.args = list(big.mark = ",")
+  )
+}
+
+filters_df <- function(x) {
+  data.frame(
+    条件 = names(x),
+    取值 = vapply(x, function(v) {
+      if (is.null(v)) "（未限制）" else paste(v, collapse = ", ")
+    }, character(1)),
+    stringsAsFactors = FALSE, row.names = NULL
+  )
+}
+
+transpose_df <- function(x, name_col = "指标", value_col = "取值") {
+  out <- data.frame(names(x), as.character(unlist(x, use.names = FALSE)),
+                    stringsAsFactors = FALSE)
+  names(out) <- c(name_col, value_col)
+  out
+}
+
+group_labels <- c(
+  nonmulti_lang_lt10 = "非多人·<10语",
+  nonmulti_lang_ge10 = "非多人·≥10语",
+  multi_lang_lt10 = "多人·<10语",
+  multi_lang_ge10 = "多人·≥10语"
+)
+```
+
+# 交付摘要与冻结版本
+
+本报告是成员 A（数据工程与市场分析）的交付文档，覆盖 D2 数据冻结、D4 相似游戏查询与样本统计、D5 页面数据接入和 D6 文档与复现要求。所有结果由仓库内相对路径脚本生成，不依赖外部文件。
+
+- **冻结版本**：`r A_FREEZE_VERSION`
+- **随机种子**：`r A_SPLIT_SEED`
+- **主表**：`data/Steam_enriched.csv`（6,614 款，2015—2024 年 Steam 付费游戏）
+- **参照表**：`data/Steam_reference.csv`（74,333 款，用于覆盖与关注度比较）
+- **清洗与统计函数**：`code/A_utils.R`
+- **冻结脚本**：`code/A_freeze.R`
+- **冻结清单**：`data/A_freeze_manifest.md`
+- **交接说明**：`docs/A_交接说明.md`
+
+```{r load-data}
+raw <- load_main_data()
+ref <- load_reference_data()
+val <- validate_main_data(raw)
+clean <- clean_main_data(raw)
+split_data <- make_split(clean)
+split_tab <- build_split_table(split_data)
+split_summary <- summarize_split(split_data)
+quality <- summarize_quality(raw, clean)
+market <- summarize_market(split_data)
+transform <- summarize_transform(split_data)
+reference <- summarize_reference(ref, split_data)
+field_dictionary <- build_field_dictionary(raw, ref)
+model_inputs <- model_input_spec()
+```
+
+## 运行环境与依赖
+
+```{r env-info}
+pkg_names <- c("readr", "dplyr", "ggplot2", "patchwork", "knitr", "rmarkdown", "ragg", "systemfonts", "jsonlite")
+env_tab <- data.frame(
+  项目 = c("R 版本", "随机种子", "冻结版本", "主表读取", "参照表读取", "冻结产物目录"),
+  值 = c(
+    R.version.string, as.character(A_SPLIT_SEED), A_FREEZE_VERSION,
+    paste0(nrow(raw), " 行 × ", ncol(raw), " 列（源 CSV 47 列 + 4 派生列）"),
+    paste0(nrow(ref), " 行 × ", ncol(ref), " 列（源 CSV 13 列 + 4 派生列）"),
+    "data/A_*"
+  ),
+  stringsAsFactors = FALSE
+)
+show_table(env_tab, caption = "运行环境与数据规模")
+
+pkg_tab <- data.frame(
+  包 = pkg_names,
+  版本 = vapply(pkg_names, function(p) {
+    if (requireNamespace(p, quietly = TRUE)) as.character(packageVersion(p)) else "未安装"
+  }, character(1)),
+  stringsAsFactors = FALSE
+)
+show_table(pkg_tab, caption = "主要 R 包版本")
+```
+
+复现顺序（在仓库根目录执行）：
+
+```bash
+Rscript code/A_freeze.R
+Rscript -e "rmarkdown::render('code/A_data.Rmd')"
+```
+
+`A_freeze.R` 会重新读取两张源表，按 `r A_SPLIT_SEED` 重新生成划分，并读回校验样本量、分层计数、字段字典和表单映射；任何一项不符都会停止。冻结产物合计约 0.7 MB，加上两张源表后 `data/` 目录仍远低于 10 MB 限制。仓库只保存主表、清洗脚本与 `data/A_split.csv` 划分清单，不保存第二份整表副本。
+
+# 数据来源、样本筛选与清洗
+
+## 两张表的口径与关系
+
+主表 `Steam_enriched.csv` 是建模样本，字段来自 Steam 商店/评论抓取（`T_*` 前缀）与 Fronkon 数据（`fg_*` 前缀），共 47 列；载入后增加 `log1p_reviews`、`group4`、`lang_group`、`multi_group` 四个派生列。参照表 `Steam_reference.csv` 共 13 列，覆盖更广的 Steam 作品，含 SteamSpy 正负评测量，载入后增加 `spy_total`、`spy_missing`、`low_attention_lt96`、`recent_2022_2024`。
+
+```{r source-overview}
+md5 <- tools::md5sum(c("data/Steam_enriched.csv", "data/Steam_reference.csv"))
+src_tab <- data.frame(
+  数据表 = c("主表 Steam_enriched.csv", "参照表 Steam_reference.csv"),
+  行数 = c(nrow(raw), nrow(ref)),
+  源文件列数 = c(47L, 13L),
+  载入后列数 = c(ncol(raw), ncol(ref)),
+  唯一AppID = c(length(unique(raw$appid)), length(unique(ref$appid))),
+  MD5 = unname(md5),
+  stringsAsFactors = FALSE
+)
+show_table(src_tab, caption = "源数据规模与校验值")
+```
+
+## 样本筛选规则
+
+```{r filter-rules, echo=FALSE}
+rules <- data.frame(
+  序号 = 1:6,
+  规则 = c(
+    "范围", "必需字段完整", "逻辑校验", "唯一性", "缺失值处理", "跨来源差异"
+  ),
+  处理方式 = c(
+    "保留 2015—2024 年发行的 Steam 付费游戏，主表 6,614 款。",
+    "`appid`、`reviews`、`total_positive`、`total_negative`、`positive_share`、`high_rating_90`、`fg_any_multi`、`fg_lang_ge10`、`release_year`、`genre_cluster`、`T_price_bin` 必须非缺失。",
+    "`reviews = total_positive + total_negative`、`reviews >= 96`、`positive_share ∈ [0,1]`、`high_rating_90` 与 `positive_share >= 0.9` 一致。",
+    "按 `appid` 去重，保留排序后的首条；当前数据无重复。",
+    "建模必需字段不剔除；非必需缺失字段仅记录并在相应分析中排除或单独分组。",
+    "按 `appid` 关联两张来源；名称、日期、语言、多人、合作、价格档差异均保留并打标，不因差异剔除。"
+  ),
+  stringsAsFactors = FALSE
+)
+show_table(rules, caption = "样本筛选与保留规则")
+```
+
+清洗函数 `clean_main_data()` 先按 `appid` 去重，再依次检查核心字段缺失/非法与 `reviews < 96`，并分别记录剔除数量；本数据全部通过，剔除 0 行。
+
+```{r cleaning-log}
+show_table(quality$excluded_rows, caption = "清洗剔除规则与实际剔除数量")
+show_table(quality$validation$checks, caption = "主表校验项目")
+cat("校验是否通过：", if (isTRUE(quality$validation$pass)) "是" else "否", "\n")
+```
+
+## 缺失值处理
+
+主表建模必需字段无缺失。非必需字段缺失集中在价格折扣与跨来源比对字段：
+
+```{r missing-table}
+show_table(quality$missing_table, caption = "主表非零缺失字段")
+```
+
+处理原则：
+
+- `fg_list_usd`、`fg_discount_pct`、`price_bin_diff` 缺失 4,983（75.34%），仅在 1,631 款有值；因此价格档 `T_price_bin` 作为主价格变量，`fg_final_usd` 仅用于描述与相似查询展示，缺失 4 款不参与价格连续值统计。
+- `fg_updated_utc` 缺失 4,981，仅作抓取时间记录，不入模。
+- `fg_publishers`（31）、`fg_tags5`（63）、`fg_developers`（8）、`fg_indie`/`fg_early_access`/`fg_genres`（各 7）等文本或标签字段缺失较少，相关分析按非缺失样本计算。
+- 任何缺失都不做整行删除，以免改变 6,614 款冻结样本与划分。
+
+## 跨来源差异
+
+```{r cross-source}
+show_table(quality$cross_source, caption = "主表内部与跨来源一致性检查")
+```
+
+跨来源差异的处理口径：
+
+- 名称不一致 37 款、发行日期不一致 3 款（均为 Classic/重制版命名差异），主表保留原记录并按 AppID 关联。
+- 语言高支持标记 `T_languages_high` 与 `fg_lang_ge10` 有 12 款不一致；按验收建议采用 `fg_lang_ge10` 作为语言主口径，`T_languages_high` 留作对照。
+- 多人标记差异 767 款：主要是主表 `T_supports_coop = 0` 而 `fg_multiplayer = 1`（762 款）。`T_supports_coop` 更接近合作玩法，不能替代“是否有多人/合作玩法”；主口径采用 `fg_any_multi = 1`（`fg_multiplayer = 1` 或 `fg_coop = 1`），并保留 `fg_multiplayer`、`fg_coop`、`T_supports_coop` 供敏感性分析。
+- 价格档差异 162 款仅在 1,631 款可计算，不用于全样本筛选。
+
+# 异常值、对数变换与目标变量
+
+## 为什么对评测量做 log1p
+
+评测量 `reviews` 为右偏长尾分布：均值 8,377.4，远高于中位数 587.5，最大 1,425,252。直接建模会让少数头部作品主导损失函数；`log1p(reviews)` 压缩长尾且保留 0 值定义（本表最小 96，log1p 后为 4.57）。
+
+```{r transform-compare}
+show_table(transform$compare, caption = "原始评测量与 log1p 变换前后对比", digits = 3)
+show_table(transform$quantiles, caption = "分位数对比", digits = 2)
+```
+
+```{r fig-transform, fig.height=6.2, echo=FALSE}
+p1 <- ggplot(clean, aes(x = reviews)) +
+  geom_histogram(bins = 60, fill = "#4C78A8", colour = "white", linewidth = 0.2) +
+  scale_x_continuous(labels = scales::comma) +
+  labs(title = "原始评测量：强烈右偏", x = "reviews", y = "作品数")
+
+p2 <- ggplot(clean, aes(x = log1p_reviews)) +
+  geom_histogram(bins = 40, fill = "#F58518", colour = "white", linewidth = 0.2) +
+  geom_vline(xintercept = mean(clean$log1p_reviews), linetype = "dashed", colour = "#C0392B") +
+  labs(
+    title = "log1p(评测量)：接近对称",
+    subtitle = paste0("偏度 ", round(transform$compare$skewness[2], 2),
+                      "，峰度 ", round(transform$compare$excess_kurtosis[2], 2)),
+    x = "log1p(reviews)", y = "作品数"
+  )
+
+p3 <- ggplot(clean, aes(y = reviews, x = "原始")) +
+  geom_boxplot(fill = "#4C78A8", outlier.colour = "#C0392B", outlier.size = 0.6) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(title = paste0("原始箱线图：IQR 上方 ", transform$compare$n_outlier_high[1], " 款"),
+       x = NULL, y = "reviews")
+
+p4 <- ggplot(clean, aes(y = log1p_reviews, x = "log1p")) +
+  geom_boxplot(fill = "#F58518", outlier.colour = "#C0392B", outlier.size = 0.6) +
+  labs(title = paste0("log1p 箱线图：IQR 上方 ", transform$compare$n_outlier_high[2], " 款"),
+       x = NULL, y = "log1p(reviews)")
+
+save_fig(
+  (p1 + p2) / (p3 + p4) +
+    plot_annotation(
+      title = "图 1  评测量对数变换前后分布与箱线图",
+      subtitle = "原始偏度 14.89、超额峰度 290.96；log1p 后偏度 1.19、超额峰度 1.21",
+      theme = theme(plot.title = element_text(face = "bold"))
+    ),
+  "fig1_transform.png", width = 8.2, height = 6.2
+)
+```
+
+**图 1 解读**：原始评测量几乎全部挤在左侧，右侧长尾延伸到百万级；log1p 后分布接近单峰对称，偏度从 14.89 降到 1.19，超额峰度从 290.96 降到 1.21。箱线图显示 IQR 上方异常值从 990 款降到 184 款，说明变换显著削弱了头部作品对尺度的影响，但没有消除所有异常值。
+
+**异常值处理原则**：异常值仅打标、不删除，避免把头部作品误删造成样本选择偏差；回归使用 `log1p_reviews`，分类使用 `high_rating_90`，并在 B/C 的模型诊断中可进一步做稳健性对照。
+
+```{r top-games}
+show_table(
+  transform$top_games[, c("appid", "name", "release_year", "genre_cluster", "reviews", "log1p_reviews", "positive_share", "fg_lang_count", "fg_any_multi")],
+  caption = "评测量前 10 名作品（仅展示，不删除）", digits = 2
+)
+```
+
+## 目标变量与泄漏字段
+
+- 回归目标：`log1p_reviews = log1p(reviews)`，均值 `r round(mean(clean$log1p_reviews), 3)`，标准差 `r round(sd(clean$log1p_reviews), 3)`。
+- 分类目标：`high_rating_90 = 1` 表示 `positive_share >= 0.9`，共 1,577 款（23.84%）；0 为 5,037 款（76.16%）。
+- 泄漏字段（B、C 不得作为特征）：`total_positive`、`total_negative`、`reviews`、`positive_share`、`high_rating_90`、`log1p_reviews`；`appid` 仅用于关联和划分，不进入模型。
+- 游戏名称 `name`、抓取时间 `fg_updated_utc`、来源比对标记 `*_diff` 等建议不作为模型特征，仅用于审计或分层展示。
+
+# 分组口径与市场概览
+
+## 主口径：玩法 × 语言四组
+
+按验收建议，玩法变量采用 `fg_any_multi`（Multi-player 或 Co-op 任一标签），语言变量采用 `fg_lang_ge10`（商店语言数 >= 10），交叉得到 `group4`：
+
+```{r group4-table}
+show_table(market$by_group4, caption = "group4 四组样本量与评测量/好评率", digits = 3)
+```
+
+```{r fig-group4, fig.height=4.8, echo=FALSE}
+g4 <- market$by_group4
+g4$group4 <- factor(g4$group4, levels = levels(split_data$group4))
+p1 <- ggplot(g4, aes(x = group4, y = n, fill = group4)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(aes(label = scales::comma(n)), vjust = -0.4, size = 3.2) +
+  scale_x_discrete(labels = group_labels) +
+  scale_y_continuous(labels = scales::comma, expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "各组样本量", x = NULL, y = "作品数")
+
+p2 <- ggplot(split_data, aes(x = group4, y = log1p_reviews, fill = group4)) +
+  geom_boxplot(show.legend = FALSE, outlier.size = 0.5, alpha = 0.85) +
+  scale_x_discrete(labels = group_labels) +
+  labs(title = "各组 log1p(评测量) 分布", x = NULL, y = "log1p(reviews)")
+
+save_fig(
+  p1 + p2 + plot_annotation(
+    title = "图 2  玩法 × 语言四组样本量与评测量分布",
+    theme = theme(plot.title = element_text(face = "bold"))
+  ),
+  "fig2_group4.png", width = 8.2, height = 4.8
+)
+```
+
+**图 2 解读**：非多人且语言少于 10 种的组最大（3,797 款，57.4%），多人且语言至少 10 种的组最小（576 款，8.7%）。评测量中位数从 `nonmulti_lang_lt10` 的 411 上升到 `multi_lang_ge10` 的 4,612.5，`mean_log1p_reviews` 从 6.35 升至 8.62；语言与多人标签都与更高的评测量相关，但二者存在共变，后续需由 B/C 模型控制类型、价格、年份等因素后再解释。
+
+作为口径对照：
+
+```{r alt-definitions}
+alt <- data.frame(
+  变量 = c("fg_any_multi", "fg_multiplayer", "fg_coop", "T_supports_coop", "fg_lang_ge10", "T_languages_high"),
+  取值1数量 = c(
+    sum(split_data$fg_any_multi == 1, na.rm = TRUE),
+    sum(split_data$fg_multiplayer == 1, na.rm = TRUE),
+    sum(split_data$fg_coop == 1, na.rm = TRUE),
+    sum(split_data$T_supports_coop == 1, na.rm = TRUE),
+    sum(split_data$fg_lang_ge10 == 1, na.rm = TRUE),
+    sum(split_data$T_languages_high == 1, na.rm = TRUE)
+  ),
+  说明 = c(
+    "主口径：多人或合作任一标签",
+    "仅多人标签，比主口径少 5 款",
+    "仅合作标签；与 T_supports_coop 基本一致",
+    "更接近合作玩法，不宜替代多人/合作任一标签",
+    "主口径：语言数 >= 10",
+    "与 fg_lang_ge10 有 12 款差异"
+  ),
+  stringsAsFactors = FALSE
+)
+show_table(alt, caption = "玩法与语言口径对照")
+```
+
+## 年份、类型、价格档
+
+```{r market-tables}
+show_table(market$by_year, caption = "按发行年份统计", digits = 3)
+show_table(market$by_genre, caption = "按类型簇统计", digits = 3)
+show_table(market$by_price_bin, caption = "按价格档统计", digits = 3)
+```
+
+```{r fig-year-price, fig.height=5.0, echo=FALSE}
+p1 <- ggplot(market$by_year, aes(x = release_year, y = n)) +
+  geom_col(fill = "#4C78A8", width = 0.7) +
+  geom_text(aes(label = n), vjust = -0.35, size = 2.8) +
+  scale_x_continuous(breaks = 2015:2024) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "各年份样本量：2015—2019 占 84.7%", x = "发行年份", y = "作品数")
+
+p2 <- ggplot(market$by_year, aes(x = release_year, y = median_reviews)) +
+  geom_line(colour = "#C0392B", linewidth = 0.9) +
+  geom_point(colour = "#C0392B", size = 2) +
+  scale_x_continuous(breaks = 2015:2024) +
+  scale_y_continuous(labels = scales::comma) +
+  labs(title = "各年份评测量中位数", x = "发行年份", y = "reviews 中位数")
+
+p3 <- ggplot(market$by_price_bin, aes(x = T_price_bin, y = n)) +
+  geom_col(fill = "#54A24B", width = 0.65) +
+  geom_text(aes(label = n), vjust = -0.35, size = 2.8) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "价格档样本量", x = "价格档", y = "作品数") +
+  theme(axis.text.x = element_text(angle = 20, hjust = 1))
+
+p4 <- ggplot(market$by_price_bin, aes(x = T_price_bin, y = median_reviews)) +
+  geom_col(fill = "#F58518", width = 0.65) +
+  geom_text(aes(label = scales::comma(median_reviews)), vjust = -0.35, size = 2.8) +
+  scale_y_continuous(labels = scales::comma, expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "价格档评测量中位数", x = "价格档", y = "reviews 中位数") +
+  theme(axis.text.x = element_text(angle = 20, hjust = 1))
+
+save_fig(
+  (p1 + p2) / (p3 + p4) + plot_annotation(
+    title = "图 3  年份与价格档市场结构",
+    theme = theme(plot.title = element_text(face = "bold"))
+  ),
+  "fig3_year_price.png", width = 8.2, height = 5.0
+)
+```
+
+**图 3 解读**：样本集中在 2015—2019 年（5,601 款，84.7%），2022—2024 年合计仅 396 款，因此任何“近年趋势”都要注意小样本波动。评测量中位数在 2019 年最高（772），2022 年最低（143）但该年只有 143 款。价格档呈明显正相关：30 美元以上档中位数 9,552，低于 5 美元档仅 378；但高价档只有 256 款，且与类型、多人标签、语言支持高度相关，不能直接作因果解读。
+
+```{r fig-genre, fig.height=4.2, echo=FALSE}
+g <- market$by_genre
+g$genre_cluster <- factor(g$genre_cluster, levels = g$genre_cluster[order(g$n)])
+p1 <- ggplot(g, aes(x = genre_cluster, y = n)) +
+  geom_col(fill = "#4C78A8", width = 0.65) +
+  geom_text(aes(label = n), hjust = -0.15, size = 3) +
+  coord_flip() +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "各类型样本量", x = NULL, y = "作品数")
+
+p2 <- ggplot(g, aes(x = genre_cluster, y = mean_log1p_reviews)) +
+  geom_col(fill = "#B279A2", width = 0.65) +
+  geom_text(aes(label = round(mean_log1p_reviews, 2)), hjust = -0.15, size = 3) +
+  coord_flip() +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(title = "各类型 mean_log1p_reviews", x = NULL, y = "均值")
+
+save_fig(
+  p1 + p2 + plot_annotation(
+    title = "图 4  类型簇样本量与平均对数评测量",
+    theme = theme(plot.title = element_text(face = "bold"))
+  ),
+  "fig4_genre.png", width = 8.2, height = 4.2
+)
+```
+
+**图 4 解读**：`action_arcade` 占 44.2%（2,921 款），`strategy_sim` 次之（26.7%），`other` 仅 191 款。`action_arcade` 的 `mean_log1p_reviews` 最高（7.04），`casual_puzzle` 最低（6.26）；`casual_puzzle` 与 `other` 的好评率 90% 以上比例较高（39.2%、30.9%），但样本量较小，需结合置信区间解读。
+
+## 语言、多人、简体中文与试玩
+
+```{r other-market}
+show_table(market$by_lang_ge10, caption = "按语言主口径 fg_lang_ge10 统计", digits = 3)
+show_table(market$by_any_multi, caption = "按玩法主口径 fg_any_multi 统计", digits = 3)
+show_table(market$by_zh_cn, caption = "按简体中文支持 fg_zh_cn 统计", digits = 3)
+```
+
+语言支持至少 10 种的作品评测量中位数 2,083，远高于少于 10 种的 456；支持简体中文的作品中位数 1,199，高于不支持的 428；多人/合作作品中位数 1,123，高于非多人 489，但高评分率（好评率 >= 90%）反而略低（20.0% vs 25.3%），说明“关注度”和“好评率”是两个不同维度。
+
+# 参照表覆盖分析与“为什么不能直接拼接”
+
+## 两表重合与 in_main 分组
+
+```{r reference-overlap}
+show_table(reference$overlap, caption = "主表与参照表的 AppID 覆盖关系")
+```
+
+参照表 74,333 行中，`in_main = 1` 有 6,610 行，全部对应主表 AppID；`in_main = 0` 有 67,723 行，与主表无交集。主表有 4 款作品不在参照表（AppID 317620、502370、508170、975120）。因此参照表内部必须按 `in_main` 分组比较，不能把 `in_main = 1` 再与主表纵向拼接。
+
+## 年份结构与近年偏差
+
+```{r reference-year-table}
+show_table(reference$year_tab, caption = "参照表各年份 in_main 构成", digits = 2)
+show_table(reference$recent_by, caption = "近年（2022—2024）占比", digits = 2)
+```
+
+```{r fig-reference-year, fig.height=4.4, echo=FALSE}
+ry <- ref %>% count(year, in_main) %>% mutate(in_main = factor(in_main, levels = c(0, 1)))
+p1 <- ggplot(ry, aes(x = factor(year), y = n, fill = in_main)) +
+  geom_col(position = "fill") +
+  scale_y_continuous(labels = scales::percent) +
+  labs(title = "各年份参照表构成（按 in_main 占比）", x = "发行年份", y = "占比", fill = "in_main")
+
+p2 <- ggplot(ry, aes(x = year, y = n, colour = in_main)) +
+  geom_line(linewidth = 0.9) +
+  geom_point(size = 1.8) +
+  scale_y_log10(labels = scales::comma) +
+  labs(title = "各年份作品数（log10 刻度）", x = "发行年份", y = "作品数", colour = "in_main")
+
+save_fig(
+  p1 + p2 + plot_annotation(
+    title = "图 5  参照表年份构成与 in_main 占比",
+    theme = theme(plot.title = element_text(face = "bold"))
+  ),
+  "fig5_reference_year.png", width = 8.2, height = 4.4
+)
+```
+
+**图 5 解读**：参照表整体向近年倾斜，`in_main = 0` 中 2022—2024 年占 51.3%，而 `in_main = 1` 仅占 6.0%。如果直接把参照表当作“全集”与主表比较，会把大量近年新作误当成“未入选主表的低关注度作品”，而实际上主表本身是较早年份的建模样本。
+
+## SteamSpy 关注度与低关注度
+
+```{r reference-spy}
+show_table(reference$spy_by, caption = "按 in_main 分组的 SteamSpy 评测量（非缺失）", digits = 2)
+show_table(reference$low_by, caption = "按 in_main 分组的低关注度比例", digits = 2)
+```
+
+```{r fig-reference-spy, fig.height=4.2, echo=FALSE}
+ref_spy <- ref[!ref$spy_missing & !is.na(ref$spy_total), ]
+ref_spy$in_main_f <- factor(ref_spy$in_main, levels = c(0, 1), labels = c("未入选主表 (in_main=0)", "已入选主表 (in_main=1)"))
+p <- ggplot(ref_spy, aes(x = log10(spy_total + 1), fill = in_main_f, colour = in_main_f)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 55, position = "identity",
+                 alpha = 0.25, linewidth = 0.3) +
+  geom_density(linewidth = 0.7, fill = NA) +
+  geom_vline(xintercept = log10(96 + 1), linetype = "dashed", colour = "#C0392B") +
+  annotate("text", x = log10(97), y = Inf, label = "reviews = 96", vjust = 1.3,
+           hjust = -0.05, colour = "#C0392B", size = 3.2) +
+  labs(
+    title = "图 6  参照表 SteamSpy 评测量分布（对数刻度）",
+    subtitle = "红色虚线为低关注度阈值 96；in_main=0 缺失率 13.3%，in_main=1 缺失率 1.0%",
+    x = "log10(spy_total + 1)", y = "密度", fill = NULL, colour = NULL
+  ) +
+  theme(legend.position = "top")
+save_fig(p, "fig6_reference_spy.png", width = 8.2, height = 4.2)
+```
+
+**图 6 解读**：`in_main = 0` 的 SteamSpy 评测量中位数只有 15，Q3 为 52，83.5% 低于 96；`in_main = 1` 中位数 523，Q3 为 1,971，仅 0.4% 低于 96。但 `in_main = 0` 中仍有 9,659 款达到 96 以上、459 款超过 10,000，包含 Black Myth: Wukong、Elden Ring 等高关注作品，所以“未入选主表”不等于“低关注度”。同时 `in_main = 0` 的 SteamSpy 缺失率 13.3%，比 `in_main = 1` 的 1.0% 高得多，缺失本身也可能与作品关注度相关。
+
+## 独立游戏、结构差异与高关注未入选案例
+
+```{r reference-indie}
+show_table(reference$indie_by, caption = "独立游戏标签比例", digits = 2)
+show_table(reference$indie_low_by, caption = "按 in_main × 低关注度的独立游戏比例", digits = 2)
+show_table(reference$indie_recent_by, caption = "按 in_main × 近年的独立游戏比例", digits = 2)
+show_table(reference$structure_by, caption = "按 in_main 分组的价格、语言、多人、简中、独立、抢先体验结构", digits = 3)
+```
+
+```{r fig-reference-indie, fig.height=4.0, echo=FALSE}
+il <- reference$indie_low_by
+il$group <- paste0(
+  ifelse(il$in_main == 1, "已入选主表", "未入选主表"),
+  " · ",
+  ifelse(il$low_attention_lt96, "低关注度(<96)", "非低关注度(>=96)")
+)
+il$group <- factor(il$group, levels = il$group)
+p <- ggplot(il, aes(x = group, y = pct_indie)) +
+  geom_col(fill = "#72B7B2", width = 0.65) +
+  geom_text(aes(label = paste0(round(pct_indie, 1), "%")), vjust = -0.35, size = 3.2) +
+  scale_y_continuous(limits = c(0, 100), expand = expansion(mult = c(0, 0.02))) +
+  labs(
+    title = "图 7  独立游戏标签占比：in_main × 低关注度",
+    subtitle = "独立标签在两组中的占比都约 70%—75%，不是低关注度的唯一解释",
+    x = NULL, y = "独立游戏占比（%）"
+  ) +
+  theme(axis.text.x = element_text(angle = 12, hjust = 1))
+save_fig(p, "fig7_reference_indie.png", width = 8.2, height = 4.0)
+```
+
+**图 7 解读**：独立游戏在 `in_main = 0` 和 `in_main = 1` 中占比接近（72.7% vs 72.1%），低关注度组内部独立游戏占比 74.4%，非低关注度组 68.5%。独立标签不能单独解释低关注度；真正明显的差异是年份结构、价格中位数（3.49 vs 4.49）、语言数中位数（1 vs 4）、多人占比（14.8% vs 27.0%）和抢先体验占比（9.6% vs 4.4%）。
+
+```{r reference-high-attention}
+show_table(reference$high_attention, caption = "不同关注度阈值下 in_main 两组的作品数")
+show_table(
+  reference$top_not_main[, c("appid", "year", "fg_final_usd", "lang_count", "zh_cn", "any_multi", "indie", "spy_total")],
+  caption = "未入选主表但 SteamSpy 评测量最高的 10 款作品", digits = 2
+)
+```
+
+## 为什么两张表不能直接拼接
+
+1. **行重复**：参照表中 `in_main = 1` 的 6,610 行与主表 6,610 款作品是同一批 AppID；直接纵向拼接会把同一作品放两遍，样本量从 6,614 虚增到 81,000 多行。
+2. **统计口径不同**：主表 `reviews` 来自主表抓取（Census），参照表 `spy_total` 来自 SteamSpy，两者虽然高度相关（`in_main = 1` 中原始相关 0.9972、log1p 相关 0.9921），但并非同一指标，不能混作同一个因变量。
+3. **缺失机制不同**：`in_main = 0` 的 SteamSpy 缺失率 13.3%，`in_main = 1` 仅 1.0%；直接拼接后缺失模式与 `in_main` 强相关，会使缺失处理引入选择偏差。
+4. **样本选择不同**：主表是 2015—2024 年较早的建模样本，`in_main = 0` 包含大量近年新作和高关注作品；直接比较会把年份、关注度和入选规则混在一起。
+5. **正确用法**：参照表只在自身内部按 `in_main = 0/1` 分组比较覆盖、关注度和结构差异；需要与主表关联时，只按 `appid` 左连接并显式保留 `in_main` 标记，不做纵向追加。
+
+# 训练/测试划分与复现
+
+## 划分方法
+
+- 分层变量：`group4 × high_rating_90`，共 8 层。
+- 层内排序：按 `appid` 升序。
+- 随机抽样：层内 `set.seed(20261222)`，用 `sample(idx, floor(0.8 * n))` 抽训练集，其余为测试集。
+- 结果：训练集 5,289 款（80.0%），测试集 1,325 款（20.0%）。
+
+```{r split-table}
+show_table(split_summary, caption = "8 个分层的训练/测试计数")
+```
+
+```{r fig-split, fig.height=4.2, echo=FALSE}
+ss <- split_summary
+ss$stratum <- paste0(ss$group4, " · 高评分=", ss$high_rating_90)
+ss$stratum <- factor(ss$stratum, levels = unique(ss$stratum[order(ss$group4, ss$high_rating_90)]))
+p <- ggplot(ss, aes(x = stratum, y = n, fill = split)) +
+  geom_col(position = "fill", width = 0.68) +
+  geom_text(aes(label = n), position = position_fill(vjust = 0.5), size = 2.8, colour = "white") +
+  scale_y_continuous(labels = scales::percent) +
+  scale_fill_manual(values = c(train = "#4C78A8", test = "#F58518")) +
+  labs(
+    title = "图 8  8 个分层中训练/测试占比",
+    subtitle = "每层训练比例均为 80%（向下取整），各层目标比例保持一致",
+    x = NULL, y = "占比", fill = NULL
+  ) +
+  theme(axis.text.x = element_text(angle = 22, hjust = 1))
+save_fig(p, "fig8_split.png", width = 8.2, height = 4.2)
+```
+
+**图 8 解读**：8 个分层均保持约 80%/20% 的训练测试比例；`nonmulti_lang_lt10 · 高评分=0` 是最大层（2,887 款），`multi_lang_ge10 · 高评分=1` 是最小层（137 款）。测试集在每个分层至少 28 款，可支持分组评估，但最小层的估计不确定性较大，B/C 汇报时应给出置信区间或谨慎解读。
+
+## B、C 如何复现与读取
+
+冻结划分清单位于 `data/A_split.csv`，每行一个 AppID，含 `split`、`group4`、`fg_any_multi`、`fg_lang_ge10`、`release_year`、`genre_cluster`、`T_price_bin`、`reviews`、`positive_share`、`high_rating_90`。B、C 应：
+
+```r
+split_tab <- readr::read_csv("data/A_split.csv", show_col_types = FALSE)
+df <- dplyr::left_join(df, split_tab, by = "appid")
+stopifnot(nrow(split_tab) == 6614, sum(split_tab$split == "train") == 5289)
+```
+
+不要重新抽样、不要按行号切分；如需修改分层或比例，必须先升级冻结版本并通知所有成员。
+
+```{r split-verify}
+frozen_split <- a_read_csv("data/A_split.csv")
+same_ids <- setequal(frozen_split$appid, split_tab$appid)
+same_assign <- identical(
+  frozen_split$split[match(split_tab$appid, frozen_split$appid)],
+  split_tab$split
+)
+cat("冻结清单行数：", nrow(frozen_split), "；AppID 集合一致：", same_ids,
+    "；划分完全一致：", same_assign, "\n", sep = "")
+stopifnot(nrow(frozen_split) == 6614L, same_ids, same_assign)
+```
+
+# 相似游戏查询与历史分布
+
+## 接口与返回结构
+
+`query_similar_games()` 按筛选条件返回相似作品列表与历史分布；`query_similar_games_by_appid()` 以指定 AppID 为种子自动取该作品的类型、玩法、价格档并排除自身。默认最小样本阈值 `min_n = 10`，`relax = TRUE` 时在精确条件下不足会按预设顺序放宽可选条件并明确记录。
+
+```{r similar-spec}
+spec_tab <- data.frame(
+  返回字段 = c("status", "ok", "message", "n", "min_n", "relaxed", "relaxations",
+               "filters_requested", "filters_used", "games", "distribution",
+               "language_comparison", "zh_cn_comparison"),
+  含义 = c(
+    "ok / insufficient / no_match / invalid_input / not_found",
+    "是否达到最小样本阈值",
+    "面向用户的中文提示，样本不足或无匹配时给出调整建议",
+    "命中作品数",
+    "最小样本阈值，默认 10",
+    "是否发生条件放宽",
+    "放宽记录文本向量",
+    "用户请求的原始筛选条件",
+    "实际生效的筛选条件",
+    "作品列表：rank、appid、name、release_year、genre_cluster、T_price_bin、fg_any_multi、fg_lang_ge10、fg_zh_cn、fg_lang_count、fg_final_usd、T_has_demo、fg_indie、reviews、log1p_reviews、positive_share、high_rating_90",
+    "历史分布：overall、by_lang_ge10、by_zh_cn、by_group4、by_any_multi",
+    "语言支持两组对比（含样本是否充足与关联非因果提示）",
+    "简体中文支持两组对比"
+  ),
+  stringsAsFactors = FALSE
+)
+show_table(spec_tab, caption = "相似游戏查询返回字段")
+```
+
+筛选参数：`genre_cluster`、`fg_any_multi`、`price_bin`、`lang_ge10`、`zh_cn`、`year_range = c(起始年, 结束年)`、`has_demo`、`exclude_appid`、`min_n`、`relax`。返回作品按 `reviews` 降序排列（`rank` 从 1 开始）。分布与对比只描述历史关联，不代表因果或预期销量增幅。
+
+## 示例 1：精确条件命中（样本充足）
+
+```{r similar-exact}
+ex1 <- query_similar_games(
+  split_data, genre_cluster = "strategy_sim", fg_any_multi = 1,
+  price_bin = "4_30_plus"
+)
+cat("状态：", ex1$status, "；样本数：", ex1$n, "；最小阈值：", ex1$min_n, "\n")
+cat("提示：", ex1$message, "\n")
+show_table(filters_df(ex1$filters_used), caption = "示例 1 实际筛选条件")
+show_table(
+  ex1$games[1:10, c("rank", "appid", "name", "release_year", "fg_lang_count", "fg_zh_cn", "reviews", "positive_share", "high_rating_90")],
+  caption = "示例 1 返回作品前 10 条", digits = 3
+)
+show_table(transpose_df(ex1$distribution$overall), caption = "示例 1 命中样本的历史分布（overall）")
+show_table(ex1$distribution$by_group4, caption = "示例 1 按 group4 的历史分布", digits = 3)
+show_table(ex1$language_comparison, caption = "示例 1 语言支持两组对比", digits = 3)
+```
+
+## 示例 2：样本不足与条件放宽
+
+精确条件 `other + fg_any_multi=1 + 4_30_plus + 语言>=10 + 简中 + 2015—2016 + 试玩版` 只命中 1 款，低于阈值 10，`relax = FALSE` 返回 `insufficient` 并提示样本不足；同一查询 `relax = TRUE` 会依次放宽条件，并返回放宽记录与实际使用的条件。
+
+```{r similar-insufficient}
+ex2 <- query_similar_games(
+  split_data, genre_cluster = "other", fg_any_multi = 1,
+  price_bin = "4_30_plus", lang_ge10 = 1, zh_cn = 1,
+  year_range = c(2015, 2016), has_demo = 1, relax = FALSE
+)
+cat("状态：", ex2$status, "；样本数：", ex2$n, "\n")
+cat("提示：", ex2$message, "\n")
+show_table(ex2$games[, c("rank", "appid", "name", "release_year", "reviews")],
+           caption = "示例 2 唯一命中的作品")
+```
+
+```{r similar-relaxed}
+ex3 <- query_similar_games(
+  split_data, genre_cluster = "other", fg_any_multi = 1,
+  price_bin = "4_30_plus", lang_ge10 = 1, zh_cn = 1,
+  year_range = c(2015, 2016), has_demo = 1, relax = TRUE
+)
+cat("状态：", ex3$status, "；样本数：", ex3$n, "；是否放宽：", ex3$relaxed, "\n")
+cat("提示：", ex3$message, "\n")
+cat("放宽记录：\n")
+print(ex3$relaxations)
+show_table(filters_df(ex3$filters_used), caption = "示例 3 放宽后实际筛选条件")
+```
+
+## 示例 3：无匹配、非法输入与按 AppID 查询
+
+```{r similar-edge}
+# 无匹配：精确条件在 2015 年无命中，返回 no_match 与调整建议
+no_match <- query_similar_games(
+  split_data, genre_cluster = "other", price_bin = "4_30_plus",
+  year_range = c(2015, 2015), has_demo = 1, lang_ge10 = 1,
+  zh_cn = 1, fg_any_multi = 1, relax = FALSE
+)
+cat("无匹配示例：", no_match$status, "| n =", no_match$n, "|", no_match$message, "\n")
+
+# 非法输入
+bad_input <- query_similar_games(split_data, genre_cluster = "not_a_genre")
+cat("非法输入示例：", bad_input$status, "|", bad_input$message, "\n")
+
+# 按 AppID 查询（Rust）
+by_appid <- query_similar_games_by_appid(252490, data = split_data)
+cat("按 AppID 查询：", by_appid$status, "| 种子：", by_appid$seed_name,
+    "| n =", by_appid$n, "|", by_appid$message, "\n")
+
+# 未知 AppID
+not_found <- query_similar_games_by_appid(999999999, data = split_data)
+cat("未知 AppID：", not_found$status, "|", not_found$message, "\n")
+```
+
+```{r similar-appid}
+show_table(
+  by_appid$games[1:10, c("rank", "appid", "name", "release_year", "reviews", "positive_share")],
+  caption = "按 AppID 252490（Rust）查询的相似作品前 10 条", digits = 3
+)
+```
+
+`status` 含义：`ok` 表示达到最小样本阈值；`insufficient` 表示有少量命中但低于阈值；`no_match` 表示零命中；`invalid_input` 表示参数不合法；`not_found` 表示按 AppID 查询时未找到种子作品。所有非 `ok` 情况 `message` 都给出中文原因与调整建议。
+
+# 表单到模型输入映射与 D5 页面接入
+
+## 表单选项映射
+
+`map_form_to_model_input()` 将 D 前端表单的选项映射为 19 个规范模型输入字段，并附带中文标签、类型、允许值与表单映射说明；`model_input_spec()` 给出完整规格表。映射结果已冻结为 `data/A_model_inputs.csv`。
+
+```{r model-inputs}
+show_table(
+  model_inputs[, c("field", "label_zh", "type", "allowed_values", "form_mapping")],
+  caption = "表单选项到模型输入字段映射（19 项）"
+)
+```
+
+映射示例：
+
+```{r map-example}
+mapped <- map_form_to_model_input(
+  genre_cluster = "strategy_sim",
+  price_bin = "4_30_plus",
+  any_multi = 1,
+  lang_ge10 = 1,
+  release_year = 2020,
+  has_demo = 0,
+  platform_mac = 1,
+  platform_linux = 0,
+  indie = 1,
+  early_access = 0,
+  multiplayer = 1,
+  coop = 0,
+  zh_cn = 1,
+  final_usd = 29.99,
+  lang_count = 12
+)
+show_table(
+  data.frame(
+    field = names(mapped),
+    value = vapply(mapped[1, ], function(v) if (is.na(v)) "NA" else as.character(v), character(1)),
+    stringsAsFactors = FALSE
+  ),
+  caption = "表单输入映射示例"
+)
+```
+
+## D5 页面数据包
+
+`build_dashboard_payload()` 汇总市场概览、数据探索与预处理三页所需数据，并由 `A_freeze.R` 写出 `data/A_dashboard_payload.json`，D 可直接读取或调用该函数生成同样结构。JSON 顶层包含：
+
+- `meta`：冻结版本、随机种子、样本量与训练/测试数量。
+- `pages$market`：`overview`、`by_year`、`by_genre`、`by_price_bin`、`by_group4`、`by_lang_ge10`、`by_any_multi`、`by_zh_cn`、`reference_*`。
+- `pages$explore`：`quality_checks`、`missing_table`、`cross_source`、`reference_*`。
+- `pages$preprocess`：`cleaning_log`、`excluded_rows`、`transform_compare`、`transform_quantiles`、`top_games`、`split_summary`。
+- `field_dictionary`：67 行字段字典；`model_inputs`：19 项表单映射。
+- `similar_examples`：精确命中、样本不足与放宽后的示例查询结果（含前 10 作品与分布）。
+
+```{r payload-check}
+payload <- build_dashboard_payload(split_data, ref, raw = raw, clean = clean)
+json_path <- file.path(repo_root, "data/A_dashboard_payload.json")
+json_back <- jsonlite::read_json(json_path, simplifyVector = FALSE)
+cat("JSON 顶层键：", paste(names(json_back), collapse = ", "), "\n")
+cat("JSON 页面键：", paste(names(json_back$pages), collapse = ", "), "\n")
+cat("meta 样本数：", json_back$meta$n_main, "；训练：", json_back$meta$n_train,
+    "；测试：", json_back$meta$n_test, "\n")
+cat("字段字典行数：", length(json_back$field_dictionary), "；表单映射项：",
+    length(json_back$model_inputs), "\n")
+```
+
+D 端接入建议：
+
+1. 市场概览页读取 `pages$market`，使用 `by_year`、`by_price_bin`、`by_group4` 作图；`overview` 作为指标卡。
+2. 数据探索页读取 `pages$explore` 的质量检查、缺失表、跨来源差异与参照表覆盖表。
+3. 数据预处理页读取 `pages$preprocess` 的清洗日志、变换对比与划分表；相似查询表单调用 `query_similar_games()` 或读取 `similar_examples` 作为默认示例。
+4. 前端表单字段与 `model_inputs` 的 `field` 对齐；非法输入由查询函数返回 `invalid_input`，前端直接展示 `message`。
+
+# 结论与复现检查
+
+## 主要结论
+
+- 主表 6,614 款，清洗后无剔除；必需字段无缺失，价格折扣字段大比例缺失（75.3%）已避开。
+- 评测量右偏严重，`log1p` 后偏度和峰度显著改善；异常值只打标不删除。
+- 玩法/语言四组差异明显：多人且语言>=10 组的评测量中位数（4,612.5）约为非多人且语言<10 组（411）的 11 倍，但属于历史关联。
+- 参照表 `in_main = 0` 与 `in_main = 1` 的年份、关注度、语言、多人结构差异显著；两表不能直接纵向拼接。
+- 训练/测试按 8 层划分并冻结，B、C 必须使用 `data/A_split.csv` 的 `split`。
+- 相似查询覆盖正常、样本不足、放宽、无匹配、非法输入、按 AppID 与未知 AppID，返回筛选条件、样本数、作品列表与历史分布。
+
+## 冻结产物与校验
+
+```{r final-check}
+files <- sort(list.files("data", pattern = "^A_", full.names = FALSE))
+size_kb <- sum(file.info(file.path("data", files))$size) / 1024
+cat("A 冻结产物文件数：", length(files), "；合计大小：", round(size_kb, 1), " KB\n", sep = "")
+cat("data/ 目录总大小（含源表）：",
+    round(sum(file.info(list.files("data", full.names = TRUE))$size) / 1024 / 1024, 2), " MB\n", sep = "")
+stopifnot(size_kb < 10240)
+```
+
+```{r session-info}
+sessionInfo()
+```

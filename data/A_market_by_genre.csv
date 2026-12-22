@@ -1,0 +1,6 @@
+﻿"genre_cluster","n","share_pct","median_reviews","mean_reviews","mean_log1p_reviews","sd_log1p_reviews","median_positive_share","mean_positive_share","high_rating_90_rate"
+"action_arcade",2921,44.16,713,11605.1,7.045,1.783,0.8049,0.7785,0.2003
+"strategy_sim",1767,26.72,598,7451.9,6.815,1.614,0.8093,0.7773,0.1998
+"rpg_adventure",1406,21.26,483.5,4671.7,6.582,1.469,0.8494,0.8229,0.3208
+"casual_puzzle",329,4.97,396,3838.1,6.264,1.237,0.8584,0.8341,0.3921
+"other",191,2.89,457,2675.3,6.476,1.336,0.8289,0.7966,0.3089

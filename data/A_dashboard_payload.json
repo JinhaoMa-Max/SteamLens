@@ -1,0 +1,3209 @@
+{
+  "meta": {
+    "freeze_version": "v1.0-20261222",
+    "split_seed": 20261222,
+    "split_prop": 0.8,
+    "min_reviews": 96,
+    "similar_min_n": 10,
+    "n_main": 6614,
+    "n_reference": 74333,
+    "n_train": 5289,
+    "n_test": 1325
+  },
+  "pages": {
+    "market": {
+      "overview": [
+        {
+          "metric": "游戏数",
+          "value": "6614"
+        },
+        {
+          "metric": "发行年份范围",
+          "value": "2015-2024"
+        },
+        {
+          "metric": "评测量中位数",
+          "value": "587.5"
+        },
+        {
+          "metric": "评测量均值",
+          "value": "8377.4"
+        },
+        {
+          "metric": "log1p(评测量)均值",
+          "value": "6.83"
+        },
+        {
+          "metric": "好评率中位数",
+          "value": "0.8186"
+        },
+        {
+          "metric": "高口碑(>=90%)占比",
+          "value": "0.2384"
+        },
+        {
+          "metric": "至少10种语言占比",
+          "value": "0.2431"
+        },
+        {
+          "metric": "多人玩法占比",
+          "value": "0.2699"
+        },
+        {
+          "metric": "支持简体中文占比",
+          "value": "0.4291"
+        },
+        {
+          "metric": "有试玩版占比",
+          "value": "0.096"
+        },
+        {
+          "metric": "独立游戏标签占比",
+          "value": "0.7204"
+        },
+        {
+          "metric": "展示价中位数(USD)",
+          "value": "4.49"
+        }
+      ],
+      "by_year": [
+        {
+          "release_year": 2015,
+          "n": 1008,
+          "share_pct": 15.24,
+          "median_reviews": 581.5,
+          "mean_reviews": 6988.4,
+          "mean_log1p_reviews": 6.778,
+          "sd_log1p_reviews": 1.54,
+          "median_positive_share": 0.8045,
+          "mean_positive_share": 0.774,
+          "high_rating_90_rate": 0.2073
+        },
+        {
+          "release_year": 2016,
+          "n": 1316,
+          "share_pct": 19.9,
+          "median_reviews": 512,
+          "mean_reviews": 7937.9,
+          "mean_log1p_reviews": 6.699,
+          "sd_log1p_reviews": 1.587,
+          "median_positive_share": 0.8121,
+          "mean_positive_share": 0.7807,
+          "high_rating_90_rate": 0.2242
+        },
+        {
+          "release_year": 2017,
+          "n": 1295,
+          "share_pct": 19.58,
+          "median_reviews": 514,
+          "mean_reviews": 5717.9,
+          "mean_log1p_reviews": 6.65,
+          "sd_log1p_reviews": 1.567,
+          "median_positive_share": 0.8192,
+          "mean_positive_share": 0.7925,
+          "high_rating_90_rate": 0.2324
+        },
+        {
+          "release_year": 2018,
+          "n": 1279,
+          "share_pct": 19.34,
+          "median_reviews": 511,
+          "mean_reviews": 8335.8,
+          "mean_log1p_reviews": 6.689,
+          "sd_log1p_reviews": 1.614,
+          "median_positive_share": 0.8327,
+          "mean_positive_share": 0.804,
+          "high_rating_90_rate": 0.2658
+        },
+        {
+          "release_year": 2019,
+          "n": 703,
+          "share_pct": 10.63,
+          "median_reviews": 772,
+          "mean_reviews": 8305.5,
+          "mean_log1p_reviews": 7.052,
+          "sd_log1p_reviews": 1.703,
+          "median_positive_share": 0.8284,
+          "mean_positive_share": 0.7993,
+          "high_rating_90_rate": 0.2518
+        },
+        {
+          "release_year": 2020,
+          "n": 375,
+          "share_pct": 5.67,
+          "median_reviews": 1037,
+          "mean_reviews": 15154.7,
+          "mean_log1p_reviews": 7.364,
+          "sd_log1p_reviews": 1.895,
+          "median_positive_share": 0.8259,
+          "mean_positive_share": 0.8011,
+          "high_rating_90_rate": 0.2613
+        },
+        {
+          "release_year": 2021,
+          "n": 242,
+          "share_pct": 3.66,
+          "median_reviews": 1141,
+          "mean_reviews": 7103.2,
+          "mean_log1p_reviews": 7.313,
+          "sd_log1p_reviews": 1.699,
+          "median_positive_share": 0.8033,
+          "mean_positive_share": 0.7849,
+          "high_rating_90_rate": 0.2231
+        },
+        {
+          "release_year": 2022,
+          "n": 143,
+          "share_pct": 2.16,
+          "median_reviews": 1374,
+          "mean_reviews": 12064.3,
+          "mean_log1p_reviews": 7.41,
+          "sd_log1p_reviews": 1.767,
+          "median_positive_share": 0.8008,
+          "mean_positive_share": 0.7906,
+          "high_rating_90_rate": 0.1958
+        },
+        {
+          "release_year": 2023,
+          "n": 94,
+          "share_pct": 1.42,
+          "median_reviews": 1748,
+          "mean_reviews": 23701.3,
+          "mean_log1p_reviews": 7.712,
+          "sd_log1p_reviews": 2.025,
+          "median_positive_share": 0.8125,
+          "mean_positive_share": 0.7883,
+          "high_rating_90_rate": 0.266
+        },
+        {
+          "release_year": 2024,
+          "n": 159,
+          "share_pct": 2.4,
+          "median_reviews": 480,
+          "mean_reviews": 16713.6,
+          "mean_log1p_reviews": 6.822,
+          "sd_log1p_reviews": 1.934,
+          "median_positive_share": 0.8382,
+          "mean_positive_share": 0.8145,
+          "high_rating_90_rate": 0.3145
+        }
+      ],
+      "by_genre": [
+        {
+          "genre_cluster": "action_arcade",
+          "n": 2921,
+          "share_pct": 44.16,
+          "median_reviews": 713,
+          "mean_reviews": 11605.1,
+          "mean_log1p_reviews": 7.045,
+          "sd_log1p_reviews": 1.783,
+          "median_positive_share": 0.8049,
+          "mean_positive_share": 0.7785,
+          "high_rating_90_rate": 0.2003
+        },
+        {
+          "genre_cluster": "strategy_sim",
+          "n": 1767,
+          "share_pct": 26.72,
+          "median_reviews": 598,
+          "mean_reviews": 7451.9,
+          "mean_log1p_reviews": 6.815,
+          "sd_log1p_reviews": 1.614,
+          "median_positive_share": 0.8093,
+          "mean_positive_share": 0.7773,
+          "high_rating_90_rate": 0.1998
+        },
+        {
+          "genre_cluster": "rpg_adventure",
+          "n": 1406,
+          "share_pct": 21.26,
+          "median_reviews": 483.5,
+          "mean_reviews": 4671.7,
+          "mean_log1p_reviews": 6.582,
+          "sd_log1p_reviews": 1.469,
+          "median_positive_share": 0.8494,
+          "mean_positive_share": 0.8229,
+          "high_rating_90_rate": 0.3208
+        },
+        {
+          "genre_cluster": "casual_puzzle",
+          "n": 329,
+          "share_pct": 4.97,
+          "median_reviews": 396,
+          "mean_reviews": 3838.1,
+          "mean_log1p_reviews": 6.264,
+          "sd_log1p_reviews": 1.237,
+          "median_positive_share": 0.8584,
+          "mean_positive_share": 0.8341,
+          "high_rating_90_rate": 0.3921
+        },
+        {
+          "genre_cluster": "other",
+          "n": 191,
+          "share_pct": 2.89,
+          "median_reviews": 457,
+          "mean_reviews": 2675.3,
+          "mean_log1p_reviews": 6.476,
+          "sd_log1p_reviews": 1.336,
+          "median_positive_share": 0.8289,
+          "mean_positive_share": 0.7966,
+          "high_rating_90_rate": 0.3089
+        }
+      ],
+      "by_price_bin": [
+        {
+          "T_price_bin": "0_under_5",
+          "n": 2055,
+          "share_pct": 31.07,
+          "median_reviews": 378,
+          "mean_reviews": 2200,
+          "mean_log1p_reviews": 6.249,
+          "sd_log1p_reviews": 1.206,
+          "median_positive_share": 0.8026,
+          "mean_positive_share": 0.7723,
+          "high_rating_90_rate": 0.2039
+        },
+        {
+          "T_price_bin": "1_5_to_10",
+          "n": 1550,
+          "share_pct": 23.44,
+          "median_reviews": 463,
+          "mean_reviews": 4222,
+          "mean_log1p_reviews": 6.51,
+          "sd_log1p_reviews": 1.413,
+          "median_positive_share": 0.8232,
+          "mean_positive_share": 0.7985,
+          "high_rating_90_rate": 0.2587
+        },
+        {
+          "T_price_bin": "2_10_to_20",
+          "n": 2132,
+          "share_pct": 32.23,
+          "median_reviews": 826,
+          "mean_reviews": 9075.3,
+          "mean_log1p_reviews": 7.042,
+          "sd_log1p_reviews": 1.643,
+          "median_positive_share": 0.8259,
+          "mean_positive_share": 0.7992,
+          "high_rating_90_rate": 0.2528
+        },
+        {
+          "T_price_bin": "3_20_to_30",
+          "n": 621,
+          "share_pct": 9.39,
+          "median_reviews": 2451,
+          "mean_reviews": 17073.4,
+          "mean_log1p_reviews": 7.947,
+          "sd_log1p_reviews": 1.839,
+          "median_positive_share": 0.8267,
+          "mean_positive_share": 0.7984,
+          "high_rating_90_rate": 0.2528
+        },
+        {
+          "T_price_bin": "4_30_plus",
+          "n": 256,
+          "share_pct": 3.87,
+          "median_reviews": 9552.5,
+          "mean_reviews": 56218.4,
+          "mean_log1p_reviews": 8.957,
+          "sd_log1p_reviews": 2.255,
+          "median_positive_share": 0.8359,
+          "mean_positive_share": 0.807,
+          "high_rating_90_rate": 0.2383
+        }
+      ],
+      "by_group4": [
+        {
+          "group4": "nonmulti_lang_lt10",
+          "n": 3797,
+          "share_pct": 57.41,
+          "median_reviews": 411,
+          "mean_reviews": 2282,
+          "mean_log1p_reviews": 6.354,
+          "sd_log1p_reviews": 1.27,
+          "median_positive_share": 0.8141,
+          "mean_positive_share": 0.7849,
+          "high_rating_90_rate": 0.2397
+        },
+        {
+          "group4": "multi_lang_lt10",
+          "n": 1209,
+          "share_pct": 18.28,
+          "median_reviews": 698,
+          "mean_reviews": 4581.9,
+          "mean_log1p_reviews": 6.88,
+          "sd_log1p_reviews": 1.517,
+          "median_positive_share": 0.8055,
+          "mean_positive_share": 0.7806,
+          "high_rating_90_rate": 0.182
+        },
+        {
+          "group4": "nonmulti_lang_ge10",
+          "n": 1032,
+          "share_pct": 15.6,
+          "median_reviews": 1490,
+          "mean_reviews": 13374.5,
+          "mean_log1p_reviews": 7.522,
+          "sd_log1p_reviews": 1.805,
+          "median_positive_share": 0.847,
+          "mean_positive_share": 0.821,
+          "high_rating_90_rate": 0.3004
+        },
+        {
+          "group4": "multi_lang_ge10",
+          "n": 576,
+          "share_pct": 8.71,
+          "median_reviews": 4612.5,
+          "mean_reviews": 47572,
+          "mean_log1p_reviews": 8.624,
+          "sd_log1p_reviews": 2.141,
+          "median_positive_share": 0.825,
+          "mean_positive_share": 0.7985,
+          "high_rating_90_rate": 0.2378
+        }
+      ],
+      "by_lang_ge10": [
+        {
+          "fg_lang_ge10": 0,
+          "n": 5006,
+          "share_pct": 75.69,
+          "median_reviews": 456,
+          "mean_reviews": 2837.4,
+          "mean_log1p_reviews": 6.481,
+          "sd_log1p_reviews": 1.352,
+          "median_positive_share": 0.8111,
+          "mean_positive_share": 0.7838,
+          "high_rating_90_rate": 0.2257
+        },
+        {
+          "fg_lang_ge10": 1,
+          "n": 1608,
+          "share_pct": 24.31,
+          "median_reviews": 2083,
+          "mean_reviews": 25624.4,
+          "mean_log1p_reviews": 7.917,
+          "sd_log1p_reviews": 2.003,
+          "median_positive_share": 0.838,
+          "mean_positive_share": 0.8129,
+          "high_rating_90_rate": 0.278
+        }
+      ],
+      "by_any_multi": [
+        {
+          "fg_any_multi": 0,
+          "n": 4829,
+          "share_pct": 73.01,
+          "median_reviews": 489,
+          "mean_reviews": 4652.6,
+          "mean_log1p_reviews": 6.604,
+          "sd_log1p_reviews": 1.481,
+          "median_positive_share": 0.8208,
+          "mean_positive_share": 0.7926,
+          "high_rating_90_rate": 0.2526
+        },
+        {
+          "fg_any_multi": 1,
+          "n": 1785,
+          "share_pct": 26.99,
+          "median_reviews": 1123,
+          "mean_reviews": 18454.3,
+          "mean_log1p_reviews": 7.443,
+          "sd_log1p_reviews": 1.924,
+          "median_positive_share": 0.8128,
+          "mean_positive_share": 0.7864,
+          "high_rating_90_rate": 0.2
+        }
+      ],
+      "by_zh_cn": [
+        {
+          "fg_zh_cn": 0,
+          "n": 3776,
+          "share_pct": 57.09,
+          "median_reviews": 427.5,
+          "mean_reviews": 2662.6,
+          "mean_log1p_reviews": 6.38,
+          "sd_log1p_reviews": 1.299,
+          "median_positive_share": 0.8081,
+          "mean_positive_share": 0.7787,
+          "high_rating_90_rate": 0.2201
+        },
+        {
+          "fg_zh_cn": 1,
+          "n": 2838,
+          "share_pct": 42.91,
+          "median_reviews": 1199,
+          "mean_reviews": 15981,
+          "mean_log1p_reviews": 7.429,
+          "sd_log1p_reviews": 1.873,
+          "median_positive_share": 0.8321,
+          "mean_positive_share": 0.8071,
+          "high_rating_90_rate": 0.2629
+        }
+      ],
+      "reference_overlap": [
+        {
+          "item": "主表行数",
+          "n": 6614
+        },
+        {
+          "item": "参照表行数",
+          "n": 74333
+        },
+        {
+          "item": "两表 AppID 交集",
+          "n": 6610
+        },
+        {
+          "item": "主表有而参照表无",
+          "n": 4
+        },
+        {
+          "item": "参照表 in_main = 1",
+          "n": 6610
+        },
+        {
+          "item": "参照表 in_main = 0",
+          "n": 67723
+        },
+        {
+          "item": "参照表 in_main = 0 且主表存在（应为 0）",
+          "n": 0
+        },
+        {
+          "item": "参照表 spy_positive/spy_negative 同时缺失",
+          "n": 9099
+        },
+        {
+          "item": "参照表 in_main = 1 中 spy 缺失",
+          "n": 63
+        },
+        {
+          "item": "参照表 in_main = 0 中 spy 缺失",
+          "n": 9036
+        }
+      ],
+      "reference_year": [
+        {
+          "year": "2015",
+          "in_main": "0",
+          "n": 1221,
+          "share_within_in_main": 0.018
+        },
+        {
+          "year": "2016",
+          "in_main": "0",
+          "n": 2230,
+          "share_within_in_main": 0.0329
+        },
+        {
+          "year": "2017",
+          "in_main": "0",
+          "n": 3713,
+          "share_within_in_main": 0.0548
+        },
+        {
+          "year": "2018",
+          "in_main": "0",
+          "n": 4975,
+          "share_within_in_main": 0.0735
+        },
+        {
+          "year": "2019",
+          "in_main": "0",
+          "n": 5385,
+          "share_within_in_main": 0.0795
+        },
+        {
+          "year": "2020",
+          "in_main": "0",
+          "n": 6917,
+          "share_within_in_main": 0.1021
+        },
+        {
+          "year": "2021",
+          "in_main": "0",
+          "n": 8522,
+          "share_within_in_main": 0.1258
+        },
+        {
+          "year": "2022",
+          "in_main": "0",
+          "n": 9230,
+          "share_within_in_main": 0.1363
+        },
+        {
+          "year": "2023",
+          "in_main": "0",
+          "n": 10920,
+          "share_within_in_main": 0.1612
+        },
+        {
+          "year": "2024",
+          "in_main": "0",
+          "n": 14610,
+          "share_within_in_main": 0.2157
+        },
+        {
+          "year": "2015",
+          "in_main": "1",
+          "n": 1008,
+          "share_within_in_main": 0.1525
+        },
+        {
+          "year": "2016",
+          "in_main": "1",
+          "n": 1315,
+          "share_within_in_main": 0.1989
+        },
+        {
+          "year": "2017",
+          "in_main": "1",
+          "n": 1293,
+          "share_within_in_main": 0.1956
+        },
+        {
+          "year": "2018",
+          "in_main": "1",
+          "n": 1278,
+          "share_within_in_main": 0.1933
+        },
+        {
+          "year": "2019",
+          "in_main": "1",
+          "n": 703,
+          "share_within_in_main": 0.1064
+        },
+        {
+          "year": "2020",
+          "in_main": "1",
+          "n": 375,
+          "share_within_in_main": 0.0567
+        },
+        {
+          "year": "2021",
+          "in_main": "1",
+          "n": 243,
+          "share_within_in_main": 0.0368
+        },
+        {
+          "year": "2022",
+          "in_main": "1",
+          "n": 143,
+          "share_within_in_main": 0.0216
+        },
+        {
+          "year": "2023",
+          "in_main": "1",
+          "n": 93,
+          "share_within_in_main": 0.0141
+        },
+        {
+          "year": "2024",
+          "in_main": "1",
+          "n": 159,
+          "share_within_in_main": 0.0241
+        }
+      ],
+      "reference_structure": [
+        {
+          "in_main": 0,
+          "median_price": 3.49,
+          "median_lang_count": 1,
+          "any_multi_share": 0.1481,
+          "zh_cn_share": 0.2851,
+          "coop_share": 0.0827,
+          "indie_share": 0.7266,
+          "early_access_share": 0.0957
+        },
+        {
+          "in_main": 1,
+          "median_price": 4.49,
+          "median_lang_count": 4,
+          "any_multi_share": 0.2697,
+          "zh_cn_share": 0.4292,
+          "coop_share": 0.1546,
+          "indie_share": 0.7206,
+          "early_access_share": 0.0436
+        }
+      ],
+      "reference_high_attention": [
+        {
+          "threshold": 96,
+          "n_in_main_0": 9659,
+          "n_in_main_1": 6519
+        },
+        {
+          "threshold": 500,
+          "n_in_main_0": 3656,
+          "n_in_main_1": 3343
+        },
+        {
+          "threshold": 1000,
+          "n_in_main_0": 2403,
+          "n_in_main_1": 2335
+        },
+        {
+          "threshold": 10000,
+          "n_in_main_0": 459,
+          "n_in_main_1": 611
+        },
+        {
+          "threshold": 100000,
+          "n_in_main_0": 50,
+          "n_in_main_1": 97
+        }
+      ],
+      "reference_top_not_main": [
+        {
+          "appid": 2358720,
+          "year": 2024,
+          "in_main": 0,
+          "fg_final_usd": 59.99,
+          "lang_count": 15,
+          "zh_cn": 1,
+          "multiplayer": 0,
+          "any_multi": 0,
+          "coop": 0,
+          "indie": 0,
+          "early_access": 0,
+          "spy_positive": 1111720,
+          "spy_negative": 38378,
+          "spy_total": 1150098,
+          "spy_missing": false,
+          "low_attention_lt96": false,
+          "recent_2022_2024": true
+        },
+        {
+          "appid": 1245620,
+          "year": 2022,
+          "in_main": 0,
+          "fg_final_usd": 38.99,
+          "lang_count": 15,
+          "zh_cn": 1,
+          "multiplayer": 1,
+          "any_multi": 1,
+          "coop": 1,
+          "indie": 0,
+          "early_access": 0,
+          "spy_positive": 981540,
+          "spy_negative": 75137,
+          "spy_total": 1056677,
+          "spy_missing": false,
+          "low_attention_lt96": false,
+          "recent_2022_2024": true
+        },
+        {
+          "appid": 431960,
+          "year": 2018,
+          "in_main": 0,
+          "fg_final_usd": 3.99,
+          "lang_count": 23,
+          "zh_cn": 1,
+          "multiplayer": 0,
+          "any_multi": 0,
+          "coop": 0,
+          "indie": 1,
+          "early_access": 0,
+          "spy_positive": 876898,
+          "spy_negative": 17560,
+          "spy_total": 894458,
+          "spy_missing": false,
+          "low_attention_lt96": false,
+          "recent_2022_2024": false
+        },
+        {
+          "appid": 1091500,
+          "year": 2020,
+          "in_main": 0,
+          "fg_final_usd": 20.99,
+          "lang_count": 19,
+          "zh_cn": 1,
+          "multiplayer": 0,
+          "any_multi": 0,
+          "coop": 0,
+          "indie": 0,
+          "early_access": 0,
+          "spy_positive": 713071,
+          "spy_negative": 131850,
+          "spy_total": 844921,
+          "spy_missing": false,
+          "low_attention_lt96": false,
+          "recent_2022_2024": false
+        },
+        {
+          "appid": 1174180,
+          "year": 2019,
+          "in_main": 0,
+          "fg_final_usd": 14.99,
+          "lang_count": 13,
+          "zh_cn": 1,
+          "multiplayer": 1,
+          "any_multi": 1,
+          "coop": 1,
+          "indie": 0,
+          "early_access": 0,
+          "spy_positive": 676667,
+          "spy_negative": 56875,
+          "spy_total": 733542,
+          "spy_missing": false,
+          "low_attention_lt96": false,
+          "recent_2022_2024": false
+        },
+        {
+          "appid": 892970,
+          "year": 2021,
+          "in_main": 0,
+          "fg_final_usd": 9.99,
+          "lang_count": 14,
+          "zh_cn": 1,
+          "multiplayer": 1,
+          "any_multi": 1,
+          "coop": 1,
+          "indie": 1,
+          "early_access": 1,
+          "spy_positive": 471451,
+          "spy_negative": 28377,
+          "spy_total": 499828,
+          "spy_missing": false,
+          "low_attention_lt96": false,
+          "recent_2022_2024": false
+        },
+        {
+          "appid": 1966720,
+          "year": 2023,
+          "in_main": 0,
+          "fg_final_usd": 7.49,
+          "lang_count": 1,
+          "zh_cn": 0,
+          "multiplayer": 1,
+          "any_multi": 1,
+          "coop": 1,
+          "indie": 1,
+          "early_access": 1,
+          "spy_positive": 473422,
+          "spy_negative": 13738,
+          "spy_total": 487160,
+          "spy_missing": false,
+          "low_attention_lt96": false,
+          "recent_2022_2024": true
+        },
+        {
+          "appid": 1172620,
+          "year": 2020,
+          "in_main": 0,
+          "fg_final_usd": 13.99,
+          "lang_count": 15,
+          "zh_cn": 1,
+          "multiplayer": 1,
+          "any_multi": 1,
+          "coop": 1,
+          "indie": 0,
+          "early_access": 0,
+          "spy_positive": 317074,
+          "spy_negative": 38164,
+          "spy_total": 355238,
+          "spy_missing": false,
+          "low_attention_lt96": false,
+          "recent_2022_2024": false
+        },
+        {
+          "appid": 1063730,
+          "year": 2021,
+          "in_main": 0,
+          "fg_final_usd": 59.99,
+          "lang_count": 8,
+          "zh_cn": 0,
+          "multiplayer": 1,
+          "any_multi": 1,
+          "coop": 1,
+          "indie": 0,
+          "early_access": 0,
+          "spy_positive": 196798,
+          "spy_negative": 90080,
+          "spy_total": 286878,
+          "spy_missing": false,
+          "low_attention_lt96": false,
+          "recent_2022_2024": false
+        },
+        {
+          "appid": 1118200,
+          "year": 2019,
+          "in_main": 0,
+          "fg_final_usd": 0.99,
+          "lang_count": 1,
+          "zh_cn": 0,
+          "multiplayer": 0,
+          "any_multi": 0,
+          "coop": 0,
+          "indie": 1,
+          "early_access": 0,
+          "spy_positive": 277746,
+          "spy_negative": 4017,
+          "spy_total": 281763,
+          "spy_missing": false,
+          "low_attention_lt96": false,
+          "recent_2022_2024": false
+        }
+      ]
+    },
+    "explore": {
+      "quality_checks": [
+        {
+          "check": "行数",
+          "value": 6614
+        },
+        {
+          "check": "唯一 AppID 数",
+          "value": 6614
+        },
+        {
+          "check": "重复 AppID 行数",
+          "value": 0
+        },
+        {
+          "check": "必需字段缺失数",
+          "value": 0
+        },
+        {
+          "check": "reviews <= 0 行数",
+          "value": 0
+        },
+        {
+          "check": "reviews != total_positive + total_negative 行数",
+          "value": 0
+        },
+        {
+          "check": "positive_share 越界行数",
+          "value": 0
+        },
+        {
+          "check": "high_rating_90 与 positive_share >= 0.9 不一致行数",
+          "value": 0
+        },
+        {
+          "check": "reviews 最小值",
+          "value": 96
+        },
+        {
+          "check": "reviews 最大值",
+          "value": 1425252
+        },
+        {
+          "check": "2015-2019 年发行占比(%)",
+          "value": 84.7
+        },
+        {
+          "check": "fg_lang_count > 30 行数",
+          "value": 58
+        },
+        {
+          "check": "release_date_match = 0 行数",
+          "value": 3
+        },
+        {
+          "check": "lang_flag_diff = 1 行数",
+          "value": 12
+        },
+        {
+          "check": "multi_flag_diff = 1 行数",
+          "value": 767
+        },
+        {
+          "check": "coop_flag_diff = 1 行数",
+          "value": 4
+        },
+        {
+          "check": "price_bin_diff = 1 行数",
+          "value": 162
+        }
+      ],
+      "missing_table": [
+        {
+          "field": "fg_discount_pct",
+          "n_missing": 4983,
+          "pct_missing": 75.34,
+          "_row": "fg_discount_pct"
+        },
+        {
+          "field": "fg_list_usd",
+          "n_missing": 4983,
+          "pct_missing": 75.34,
+          "_row": "fg_list_usd"
+        },
+        {
+          "field": "price_bin_diff",
+          "n_missing": 4983,
+          "pct_missing": 75.34,
+          "_row": "price_bin_diff"
+        },
+        {
+          "field": "fg_updated_utc",
+          "n_missing": 4981,
+          "pct_missing": 75.31,
+          "_row": "fg_updated_utc"
+        },
+        {
+          "field": "fg_tags5",
+          "n_missing": 63,
+          "pct_missing": 0.953,
+          "_row": "fg_tags5"
+        },
+        {
+          "field": "fg_publishers",
+          "n_missing": 31,
+          "pct_missing": 0.469,
+          "_row": "fg_publishers"
+        },
+        {
+          "field": "fg_developers",
+          "n_missing": 8,
+          "pct_missing": 0.121,
+          "_row": "fg_developers"
+        },
+        {
+          "field": "fg_early_access",
+          "n_missing": 7,
+          "pct_missing": 0.106,
+          "_row": "fg_early_access"
+        },
+        {
+          "field": "fg_genres",
+          "n_missing": 7,
+          "pct_missing": 0.106,
+          "_row": "fg_genres"
+        },
+        {
+          "field": "fg_indie",
+          "n_missing": 7,
+          "pct_missing": 0.106,
+          "_row": "fg_indie"
+        },
+        {
+          "field": "fg_final_usd",
+          "n_missing": 4,
+          "pct_missing": 0.06,
+          "_row": "fg_final_usd"
+        }
+      ],
+      "cross_source": [
+        {
+          "item": "Fronkon 匹配 fg_matched = 1",
+          "n": 6614,
+          "note": "全部 6,614 款均匹配到 Fronkon 来源"
+        },
+        {
+          "item": "名称不完全一致 fg_name_match = 0",
+          "n": 37,
+          "note": "名称差异不剔除，按 AppID 关联"
+        },
+        {
+          "item": "发行日期不一致 release_date_match = 0",
+          "n": 3,
+          "note": "均为 Classic/重制版名称差异，主表保留并打标"
+        },
+        {
+          "item": "语言高支持标记不一致 lang_flag_diff = 1",
+          "n": 12,
+          "note": "采用 fg_lang_ge10 作为主口径"
+        },
+        {
+          "item": "T_supports_coop 与 fg_multiplayer 不一致 multi_flag_diff = 1",
+          "n": 767,
+          "note": "采用 fg_any_multi 作为主口径，T_supports_coop 更接近 fg_coop"
+        },
+        {
+          "item": "T_supports_coop 与 fg_coop 不一致 coop_flag_diff = 1",
+          "n": 4,
+          "note": "仅 4 款差异，主口径仍为 fg_any_multi"
+        },
+        {
+          "item": "T_price_bin 与折前价所在档不一致 price_bin_diff = 1（仅 1,631 款可算）",
+          "n": 162,
+          "note": "折前价仅 24.7% 有值，价格档主口径用 T_price_bin"
+        },
+        {
+          "item": "有折前价 fg_list_usd 的样本数",
+          "n": 1631,
+          "note": "仅 24.7%，不用于全样本连续价格分析"
+        },
+        {
+          "item": "展示价 fg_final_usd 缺失行数",
+          "n": 4,
+          "note": "连续价格分析时排除或标记缺失"
+        }
+      ],
+      "reference_spy": [
+        {
+          "in_main": 0,
+          "n_rows": 67723,
+          "n_nonmissing": 58687,
+          "n_missing": 9036,
+          "missing_rate": 0.1334,
+          "min": 1,
+          "q25": 5,
+          "median": 15,
+          "q75": 52,
+          "mean": 570.7,
+          "max": 1150098
+        },
+        {
+          "in_main": 1,
+          "n_rows": 6610,
+          "n_nonmissing": 6547,
+          "n_missing": 63,
+          "missing_rate": 0.0095,
+          "min": 10,
+          "q25": 228,
+          "median": 523,
+          "q75": 1971,
+          "mean": 7275.4,
+          "max": 1187798
+        }
+      ],
+      "reference_low_attention": [
+        {
+          "in_main": 0,
+          "n_nonmissing": 58687,
+          "n_lt10": 22809,
+          "pct_lt10": 38.9,
+          "n_lt50": 43470,
+          "pct_lt50": 74.1,
+          "n_lt96": 49028,
+          "pct_lt96": 83.5
+        },
+        {
+          "in_main": 1,
+          "n_nonmissing": 6547,
+          "n_lt10": 0,
+          "pct_lt10": 0,
+          "n_lt50": 5,
+          "pct_lt50": 0.1,
+          "n_lt96": 28,
+          "pct_lt96": 0.4
+        }
+      ],
+      "reference_recent": [
+        {
+          "in_main": 0,
+          "n_rows": 67723,
+          "n_2022_2024": 34760,
+          "pct_2022_2024": 51.3
+        },
+        {
+          "in_main": 1,
+          "n_rows": 6610,
+          "n_2022_2024": 395,
+          "pct_2022_2024": 6
+        }
+      ],
+      "reference_indie": [
+        {
+          "in_main": 0,
+          "n_nonmissing": 67641,
+          "n_indie": 49148,
+          "pct_indie": 72.7
+        },
+        {
+          "in_main": 1,
+          "n_nonmissing": 6603,
+          "n_indie": 4758,
+          "pct_indie": 72.1
+        }
+      ],
+      "reference_indie_low": [
+        {
+          "in_main": 0,
+          "low_attention_lt96": false,
+          "n_nonmissing_indie": 9616,
+          "n_indie": 6590,
+          "pct_indie": 68.5
+        },
+        {
+          "in_main": 0,
+          "low_attention_lt96": true,
+          "n_nonmissing_indie": 48999,
+          "n_indie": 36479,
+          "pct_indie": 74.4
+        },
+        {
+          "in_main": 1,
+          "low_attention_lt96": false,
+          "n_nonmissing_indie": 6512,
+          "n_indie": 4692,
+          "pct_indie": 72.1
+        },
+        {
+          "in_main": 1,
+          "low_attention_lt96": true,
+          "n_nonmissing_indie": 28,
+          "n_indie": 22,
+          "pct_indie": 78.6
+        }
+      ],
+      "reference_indie_recent": [
+        {
+          "in_main": 0,
+          "recent_2022_2024": false,
+          "n_nonmissing_indie": 32928,
+          "n_indie": 24839,
+          "pct_indie": 75.4
+        },
+        {
+          "in_main": 0,
+          "recent_2022_2024": true,
+          "n_nonmissing_indie": 34713,
+          "n_indie": 24309,
+          "pct_indie": 70
+        },
+        {
+          "in_main": 1,
+          "recent_2022_2024": false,
+          "n_nonmissing_indie": 6208,
+          "n_indie": 4469,
+          "pct_indie": 72
+        },
+        {
+          "in_main": 1,
+          "recent_2022_2024": true,
+          "n_nonmissing_indie": 395,
+          "n_indie": 289,
+          "pct_indie": 73.2
+        }
+      ]
+    },
+    "preprocess": {
+      "cleaning_log": {
+        "n_before": 6614,
+        "n_duplicate_appid_removed": 0,
+        "n_invalid_removed": 0,
+        "n_invalid_core_removed": 0,
+        "n_below_min_reviews_removed": 0,
+        "n_after": 6614,
+        "raw_iqr_bounds": [-2697.375, 5191.625, 261, 2233.25, 1972.25],
+        "log_iqr_bounds": [2.35337, 10.926635, 5.568345, 7.711661, 2.143316]
+      },
+      "excluded_rows": [
+        {
+          "rule": "重复 AppID",
+          "n_excluded": 0,
+          "note": "按 appid 去重，保留首条"
+        },
+        {
+          "rule": "核心字段缺失/非法",
+          "n_excluded": 0,
+          "note": "核心字段缺失、reviews <= 0、正负评相加不符、好评率越界或标签不一致"
+        },
+        {
+          "rule": "reviews < 96",
+          "n_excluded": 0,
+          "note": "低于最低评测数阈值 96"
+        },
+        {
+          "rule": "其他",
+          "n_excluded": 0,
+          "note": "所有通过校验的行保留；异常值仅打标不删除"
+        }
+      ],
+      "transform_compare": [
+        {
+          "scale": "原始评测量",
+          "mean": 8377.400968,
+          "sd": 49303.027561,
+          "median": 587.5,
+          "skewness": 14.887878,
+          "excess_kurtosis": 290.955754,
+          "iqr_lower": -2697.375,
+          "iqr_upper": 5191.625,
+          "n_outlier_high": 990,
+          "n_outlier_low": 0
+        },
+        {
+          "scale": "log1p(评测量)",
+          "mean": 6.830125,
+          "sd": 1.654767,
+          "median": 6.377577,
+          "skewness": 1.185504,
+          "excess_kurtosis": 1.212214,
+          "iqr_lower": 2.35337,
+          "iqr_upper": 10.926635,
+          "n_outlier_high": 184,
+          "n_outlier_low": 0
+        }
+      ],
+      "transform_quantiles": [
+        {
+          "scale": "reviews",
+          "p50": 587.5,
+          "p90": 9908.6,
+          "p95": 25592.15,
+          "p99": 156375.97,
+          "max": 1425252
+        },
+        {
+          "scale": "log1p_reviews",
+          "p50": 6.377577,
+          "p90": 9.201259,
+          "p95": 10.15008,
+          "p99": 11.960025,
+          "max": 14.16986
+        }
+      ],
+      "top_games": [
+        {
+          "appid": 252490,
+          "name": "Rust",
+          "release_year": 2018,
+          "genre_cluster": "action_arcade",
+          "reviews": 1425252,
+          "log1p_reviews": 14.16986,
+          "positive_share": 0.866088,
+          "fg_lang_count": 25,
+          "fg_any_multi": 1
+        },
+        {
+          "appid": 553850,
+          "name": "HELLDIVERS™ 2",
+          "release_year": 2024,
+          "genre_cluster": "action_arcade",
+          "reviews": 1200339,
+          "log1p_reviews": 13.998115,
+          "positive_share": 0.729961,
+          "fg_lang_count": 14,
+          "fg_any_multi": 1
+        },
+        {
+          "appid": 413150,
+          "name": "Stardew Valley",
+          "release_year": 2016,
+          "genre_cluster": "strategy_sim",
+          "reviews": 1057780,
+          "log1p_reviews": 13.871684,
+          "positive_share": 0.984899,
+          "fg_lang_count": 12,
+          "fg_any_multi": 1
+        },
+        {
+          "appid": 381210,
+          "name": "Dead by Daylight",
+          "release_year": 2016,
+          "genre_cluster": "action_arcade",
+          "reviews": 930751,
+          "log1p_reviews": 13.743748,
+          "positive_share": 0.783655,
+          "fg_lang_count": 15,
+          "fg_any_multi": 1
+        },
+        {
+          "appid": 292030,
+          "name": "The Witcher 3: Wild Hunt",
+          "release_year": 2015,
+          "genre_cluster": "rpg_adventure",
+          "reviews": 927927,
+          "log1p_reviews": 13.740709,
+          "positive_share": 0.964189,
+          "fg_lang_count": 17,
+          "fg_any_multi": 0
+        },
+        {
+          "appid": 1086940,
+          "name": "Baldur's Gate 3",
+          "release_year": 2023,
+          "genre_cluster": "strategy_sim",
+          "reviews": 877814,
+          "log1p_reviews": 13.685191,
+          "positive_share": 0.968091,
+          "fg_lang_count": 15,
+          "fg_any_multi": 1
+        },
+        {
+          "appid": 739630,
+          "name": "Phasmophobia",
+          "release_year": 2020,
+          "genre_cluster": "action_arcade",
+          "reviews": 846930,
+          "log1p_reviews": 13.649375,
+          "positive_share": 0.943327,
+          "fg_lang_count": 26,
+          "fg_any_multi": 1
+        },
+        {
+          "appid": 346110,
+          "name": "ARK: Survival Evolved",
+          "release_year": 2017,
+          "genre_cluster": "action_arcade",
+          "reviews": 783183,
+          "log1p_reviews": 13.571123,
+          "positive_share": 0.833451,
+          "fg_lang_count": 21,
+          "fg_any_multi": 1
+        },
+        {
+          "appid": 945360,
+          "name": "Among Us",
+          "release_year": 2018,
+          "genre_cluster": "casual_puzzle",
+          "reviews": 756623,
+          "log1p_reviews": 13.536622,
+          "positive_share": 0.920481,
+          "fg_lang_count": 14,
+          "fg_any_multi": 1
+        },
+        {
+          "appid": 242760,
+          "name": "The Forest",
+          "release_year": 2018,
+          "genre_cluster": "action_arcade",
+          "reviews": 689158,
+          "log1p_reviews": 13.443227,
+          "positive_share": 0.955208,
+          "fg_lang_count": 16,
+          "fg_any_multi": 1
+        }
+      ],
+      "split_summary": [
+        {
+          "split": "test",
+          "group4": "multi_lang_ge10",
+          "high_rating_90": "0",
+          "n": 88
+        },
+        {
+          "split": "test",
+          "group4": "multi_lang_ge10",
+          "high_rating_90": "1",
+          "n": 28
+        },
+        {
+          "split": "test",
+          "group4": "multi_lang_lt10",
+          "high_rating_90": "0",
+          "n": 198
+        },
+        {
+          "split": "test",
+          "group4": "multi_lang_lt10",
+          "high_rating_90": "1",
+          "n": 44
+        },
+        {
+          "split": "test",
+          "group4": "nonmulti_lang_ge10",
+          "high_rating_90": "0",
+          "n": 145
+        },
+        {
+          "split": "test",
+          "group4": "nonmulti_lang_ge10",
+          "high_rating_90": "1",
+          "n": 62
+        },
+        {
+          "split": "test",
+          "group4": "nonmulti_lang_lt10",
+          "high_rating_90": "0",
+          "n": 578
+        },
+        {
+          "split": "test",
+          "group4": "nonmulti_lang_lt10",
+          "high_rating_90": "1",
+          "n": 182
+        },
+        {
+          "split": "train",
+          "group4": "multi_lang_ge10",
+          "high_rating_90": "0",
+          "n": 351
+        },
+        {
+          "split": "train",
+          "group4": "multi_lang_ge10",
+          "high_rating_90": "1",
+          "n": 109
+        },
+        {
+          "split": "train",
+          "group4": "multi_lang_lt10",
+          "high_rating_90": "0",
+          "n": 791
+        },
+        {
+          "split": "train",
+          "group4": "multi_lang_lt10",
+          "high_rating_90": "1",
+          "n": 176
+        },
+        {
+          "split": "train",
+          "group4": "nonmulti_lang_ge10",
+          "high_rating_90": "0",
+          "n": 577
+        },
+        {
+          "split": "train",
+          "group4": "nonmulti_lang_ge10",
+          "high_rating_90": "1",
+          "n": 248
+        },
+        {
+          "split": "train",
+          "group4": "nonmulti_lang_lt10",
+          "high_rating_90": "0",
+          "n": 2309
+        },
+        {
+          "split": "train",
+          "group4": "nonmulti_lang_lt10",
+          "high_rating_90": "1",
+          "n": 728
+        }
+      ]
+    }
+  },
+  "field_dictionary": [
+    {
+      "table": "main",
+      "field": "appid",
+      "label_zh": "Steam AppID（主键）",
+      "type": "整数",
+      "definition": "Steam 商店唯一标识，用于跨表关联与划分",
+      "source": "Census / 主表",
+      "model_role": "id",
+      "allowed_values_or_range": "唯一；不进入模型",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "name",
+      "label_zh": "游戏名称",
+      "type": "文本",
+      "definition": "商店显示名称",
+      "source": "主表",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "不进入模型",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "release_date",
+      "label_zh": "发行日期",
+      "type": "日期",
+      "definition": "主表发行日期（与 Census 口径一致）",
+      "source": "Census / 主表",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "用于派生 release_year、T_release_month",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "release_year",
+      "label_zh": "发行年份",
+      "type": "整数",
+      "definition": "发行日期所在年份，范围 2015-2024",
+      "source": "主表派生",
+      "model_role": "feature",
+      "allowed_values_or_range": "2015-2024；B/C 可作控制变量",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "T_release_month",
+      "label_zh": "发行月份",
+      "type": "整数",
+      "definition": "发行日期所在月份，1-12",
+      "source": "主表（T_* 口径）",
+      "model_role": "feature",
+      "allowed_values_or_range": "可作控制变量",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "genre_cluster",
+      "label_zh": "类型聚类",
+      "type": "分类",
+      "definition": "游戏类型聚类：action_arcade / casual_puzzle / other / rpg_adventure / strategy_sim",
+      "source": "主表（T_* 口径）",
+      "model_role": "feature",
+      "allowed_values_or_range": "表单下拉选项；也用于相似作品筛选",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "num_genres",
+      "label_zh": "类型标签数量",
+      "type": "整数",
+      "definition": "游戏类型标签个数，0-10",
+      "source": "主表（T_* 口径）",
+      "model_role": "feature",
+      "allowed_values_or_range": "可选控制变量",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "T_has_demo",
+      "label_zh": "是否有试玩版",
+      "type": "0/1",
+      "definition": "是否有 Demo（Census 口径）",
+      "source": "主表（T_* 口径）",
+      "model_role": "feature",
+      "allowed_values_or_range": "0/1",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "T_supports_coop",
+      "label_zh": "是否支持合作（Census 口径）",
+      "type": "0/1",
+      "definition": "Census 合作支持标记；与 fg_coop 仅差 4 款，与 fg_multiplayer 差 767 款",
+      "source": "主表（T_* 口径）",
+      "model_role": "feature",
+      "allowed_values_or_range": "对照字段；玩法主口径用 fg_any_multi",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "T_languages_high",
+      "label_zh": "是否高语言支持（Census 口径）",
+      "type": "0/1",
+      "definition": "Census 语言高支持标记；与 fg_lang_ge10 差 12 款",
+      "source": "主表（T_* 口径）",
+      "model_role": "feature",
+      "allowed_values_or_range": "对照字段；语言主口径用 fg_lang_ge10",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "T_price_bin",
+      "label_zh": "价格档",
+      "type": "分类",
+      "definition": "价格档：0_under_5 / 1_5_to_10 / 2_10_to_20 / 3_20_to_30 / 4_30_plus",
+      "source": "主表（T_* 口径）",
+      "model_role": "feature",
+      "allowed_values_or_range": "表单下拉选项；与 fg_list_usd 档位不一致 162/1,631 款",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "platform_mac",
+      "label_zh": "支持 macOS",
+      "type": "0/1",
+      "definition": "是否支持 macOS",
+      "source": "主表（T_* 口径）",
+      "model_role": "feature",
+      "allowed_values_or_range": "0/1",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "platform_linux",
+      "label_zh": "支持 Linux",
+      "type": "0/1",
+      "definition": "是否支持 Linux",
+      "source": "主表（T_* 口径）",
+      "model_role": "feature",
+      "allowed_values_or_range": "0/1",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "total_positive",
+      "label_zh": "好评总数",
+      "type": "整数",
+      "definition": "累计好评数（Census）",
+      "source": "The Game Census",
+      "model_role": "leakage_exclude",
+      "allowed_values_or_range": "目标/泄漏字段，禁止作为预测变量",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "total_negative",
+      "label_zh": "差评总数",
+      "type": "整数",
+      "definition": "累计差评数（Census）",
+      "source": "The Game Census",
+      "model_role": "leakage_exclude",
+      "allowed_values_or_range": "目标/泄漏字段，禁止作为预测变量",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "reviews",
+      "label_zh": "累计评测量",
+      "type": "整数",
+      "definition": "total_positive + total_negative，范围 96-1,425,252",
+      "source": "The Game Census",
+      "model_role": "target",
+      "allowed_values_or_range": "回归目标为 log1p(reviews)；分类中也不得作为输入",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "positive_share",
+      "label_zh": "好评率",
+      "type": "数值",
+      "definition": "total_positive / reviews，范围 0-1",
+      "source": "The Game Census 派生",
+      "model_role": "leakage_exclude",
+      "allowed_values_or_range": "目标/泄漏字段，禁止作为预测变量",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "high_rating_90",
+      "label_zh": "高口碑标签（好评率 >= 90%）",
+      "type": "0/1",
+      "definition": "positive_share >= 0.9 记为 1，否则 0",
+      "source": "The Game Census 派生",
+      "model_role": "target",
+      "allowed_values_or_range": "C 的分类标签；不得作为输入",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_matched",
+      "label_zh": "Fronkon 匹配标记",
+      "type": "0/1",
+      "definition": "是否匹配到 Fronkon 来源，主表全部为 1",
+      "source": "Fronkon Games 补入",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "仅作质量检查",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_name_match",
+      "label_zh": "名称一致标记",
+      "type": "0/1",
+      "definition": "两来源游戏名称是否一致；37 款不一致",
+      "source": "Fronkon Games 补入",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "不一致不剔除，按 AppID 关联",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_updated_utc",
+      "label_zh": "Fronkon 快照时间",
+      "type": "时间",
+      "definition": "Fronkon 字段更新时间（2026-12-06 至 2026-12-20 UTC），不是评测日期",
+      "source": "Fronkon Games 补入",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "不得当作评测时间或发行后表现",
+      "n_missing": 4981
+    },
+    {
+      "table": "main",
+      "field": "fg_release_date",
+      "label_zh": "Fronkon 发行日期",
+      "type": "日期",
+      "definition": "Fronkon 来源的发行日期",
+      "source": "Fronkon Games 补入",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "与主表日期比对",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "release_date_match",
+      "label_zh": "发行日期一致标记",
+      "type": "0/1",
+      "definition": "两来源发行日期是否一致；3 款为 0",
+      "source": "跨来源比对派生",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "3 款为 Classic/重制版名称差异，主表保留并打标",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_list_usd",
+      "label_zh": "折前价 USD",
+      "type": "数值",
+      "definition": "Fronkon 折前价格；仅 1,631 款有值（24.7%）",
+      "source": "Fronkon Games 补入",
+      "model_role": "feature",
+      "allowed_values_or_range": "缺失多，不用于全样本连续价格分析；非首发价",
+      "n_missing": 4983
+    },
+    {
+      "table": "main",
+      "field": "fg_final_usd",
+      "label_zh": "展示价 USD",
+      "type": "数值",
+      "definition": "Fronkon 展示价格，可能包含折扣；4 款缺失",
+      "source": "Fronkon Games 补入",
+      "model_role": "feature",
+      "allowed_values_or_range": "不是首发价；连续价格分析时排除 4 个缺失",
+      "n_missing": 4
+    },
+    {
+      "table": "main",
+      "field": "fg_discount_pct",
+      "label_zh": "折扣百分比",
+      "type": "整数",
+      "definition": "展示价相对折前价的折扣百分比；仅 1,631 款有值",
+      "source": "Fronkon Games 补入",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "缺失多，不建议入模",
+      "n_missing": 4983
+    },
+    {
+      "table": "main",
+      "field": "fg_languages",
+      "label_zh": "语言列表",
+      "type": "文本",
+      "definition": "竖线分隔的商店语言及地区变体列表",
+      "source": "Fronkon Games 补入",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "仅用于派生语言数",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_lang_count",
+      "label_zh": "商店语言数",
+      "type": "整数",
+      "definition": "商店列出的语言及地区变体数，1-103；58 款超过 30",
+      "source": "Fronkon Games 补入",
+      "model_role": "feature",
+      "allowed_values_or_range": "连续语言数，可替代 fg_lang_ge10 做敏感性分析；不等于翻译质量",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_lang_ge10",
+      "label_zh": "语言支持组（至少 10 种）",
+      "type": "0/1",
+      "definition": "fg_lang_count >= 10 记为 1；主语言分组口径",
+      "source": "Fronkon Games 派生",
+      "model_role": "group",
+      "allowed_values_or_range": "B/C 四组分析的语言分组；D 表单语言选项映射到此字段",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_zh_cn",
+      "label_zh": "支持简体中文",
+      "type": "0/1",
+      "definition": "商店语言列表是否包含简体中文",
+      "source": "Fronkon Games 派生",
+      "model_role": "feature",
+      "allowed_values_or_range": "可选表单条件",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_audio_count",
+      "label_zh": "音频语言数",
+      "type": "整数",
+      "definition": "音频语言数量，0-103",
+      "source": "Fronkon Games 补入",
+      "model_role": "feature",
+      "allowed_values_or_range": "可选控制变量",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_zh_cn_audio",
+      "label_zh": "支持简体中文音频",
+      "type": "0/1",
+      "definition": "是否支持简体中文音频",
+      "source": "Fronkon Games 补入",
+      "model_role": "feature",
+      "allowed_values_or_range": "可选控制变量",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_multiplayer",
+      "label_zh": "有 Multi-player 标签",
+      "type": "0/1",
+      "definition": "独立 Multi-player 标签",
+      "source": "Fronkon Games 补入",
+      "model_role": "feature",
+      "allowed_values_or_range": "玩法对照定义",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_any_multi",
+      "label_zh": "有 Multi-player 或 Co-op 标签（主口径）",
+      "type": "0/1",
+      "definition": "fg_multiplayer 或 fg_coop 任一为 1；主玩法分组口径",
+      "source": "Fronkon Games 派生",
+      "model_role": "group",
+      "allowed_values_or_range": "B/C 四组分析的玩法分组；D 表单玩法选项映射到此字段",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_coop",
+      "label_zh": "有 Co-op 标签",
+      "type": "0/1",
+      "definition": "独立 Co-op 标签",
+      "source": "Fronkon Games 补入",
+      "model_role": "feature",
+      "allowed_values_or_range": "玩法对照定义",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_online_coop",
+      "label_zh": "在线合作标签",
+      "type": "0/1",
+      "definition": "是否有在线合作标签",
+      "source": "Fronkon Games 补入",
+      "model_role": "feature",
+      "allowed_values_or_range": "可选控制变量",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_online_pvp",
+      "label_zh": "在线 PvP 标签",
+      "type": "0/1",
+      "definition": "是否有在线 PvP 标签",
+      "source": "Fronkon Games 补入",
+      "model_role": "feature",
+      "allowed_values_or_range": "可选控制变量",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "fg_indie",
+      "label_zh": "独立游戏标签",
+      "type": "0/1",
+      "definition": "是否有 Indie 类型标签；7 款缺失",
+      "source": "Fronkon Games 补入",
+      "model_role": "feature",
+      "allowed_values_or_range": "不能据此判断开发人数或预算；缺失 7 款",
+      "n_missing": 7
+    },
+    {
+      "table": "main",
+      "field": "fg_early_access",
+      "label_zh": "抢先体验标签",
+      "type": "0/1",
+      "definition": "是否有 Early Access 标签；7 款缺失",
+      "source": "Fronkon Games 补入",
+      "model_role": "feature",
+      "allowed_values_or_range": "缺失 7 款",
+      "n_missing": 7
+    },
+    {
+      "table": "main",
+      "field": "fg_developers",
+      "label_zh": "开发商",
+      "type": "文本",
+      "definition": "开发商名称，逗号分隔；8 款缺失",
+      "source": "Fronkon Games 补入",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "仅作描述，不建议直接入模",
+      "n_missing": 8
+    },
+    {
+      "table": "main",
+      "field": "fg_publishers",
+      "label_zh": "发行商",
+      "type": "文本",
+      "definition": "发行商名称，逗号分隔；31 款缺失",
+      "source": "Fronkon Games 补入",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "仅作描述，不建议直接入模",
+      "n_missing": 31
+    },
+    {
+      "table": "main",
+      "field": "fg_genres",
+      "label_zh": "类型标签列表",
+      "type": "文本",
+      "definition": "Fronkon 类型标签，逗号分隔；7 款缺失",
+      "source": "Fronkon Games 补入",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "描述用；主类型用 genre_cluster",
+      "n_missing": 7
+    },
+    {
+      "table": "main",
+      "field": "fg_tags5",
+      "label_zh": "前 5 个标签",
+      "type": "文本",
+      "definition": "竖线分隔的前 5 个商店标签；63 款缺失",
+      "source": "Fronkon Games 补入",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "描述用，不建议直接入模",
+      "n_missing": 63
+    },
+    {
+      "table": "main",
+      "field": "lang_flag_diff",
+      "label_zh": "语言标记差异",
+      "type": "0/1",
+      "definition": "T_languages_high 与 fg_lang_ge10 不一致；12 款",
+      "source": "跨来源比对派生",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "质量检查；主口径用 fg_lang_ge10",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "multi_flag_diff",
+      "label_zh": "多人标记差异",
+      "type": "0/1",
+      "definition": "T_supports_coop 与 fg_multiplayer 不一致；767 款",
+      "source": "跨来源比对派生",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "质量检查；主口径用 fg_any_multi",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "coop_flag_diff",
+      "label_zh": "合作标记差异",
+      "type": "0/1",
+      "definition": "T_supports_coop 与 fg_coop 不一致；4 款",
+      "source": "跨来源比对派生",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "质量检查；主口径用 fg_any_multi",
+      "n_missing": 0
+    },
+    {
+      "table": "main",
+      "field": "price_bin_diff",
+      "label_zh": "价格档差异",
+      "type": "0/1/NA",
+      "definition": "T_price_bin 与 fg_list_usd 所在档不一致；仅 1,631 款可算，162 款为 1",
+      "source": "跨来源比对派生",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "质量检查；缺失 4,983 款",
+      "n_missing": 4983
+    },
+    {
+      "table": "reference",
+      "field": "appid",
+      "label_zh": "Steam AppID",
+      "type": "整数",
+      "definition": "参照表主键",
+      "source": "参照表",
+      "model_role": "id",
+      "allowed_values_or_range": "与主表按 AppID 关联；参照表 74,333 行唯一",
+      "n_missing": 0
+    },
+    {
+      "table": "reference",
+      "field": "year",
+      "label_zh": "发行年份",
+      "type": "整数",
+      "definition": "参照表发行年份，2015-2024",
+      "source": "参照表",
+      "model_role": "feature",
+      "allowed_values_or_range": "与主表 release_year 比对",
+      "n_missing": 0
+    },
+    {
+      "table": "reference",
+      "field": "in_main",
+      "label_zh": "是否在主表",
+      "type": "0/1",
+      "definition": "1 表示该 AppID 出现在主表，0 表示未入选主表",
+      "source": "参照表",
+      "model_role": "group",
+      "allowed_values_or_range": "参照表内部按 in_main 分组比较；不得直接与主表拼接",
+      "n_missing": 0
+    },
+    {
+      "table": "reference",
+      "field": "fg_final_usd",
+      "label_zh": "展示价 USD",
+      "type": "数值",
+      "definition": "参照表展示价格（>0），可能含折扣，最高 999.98",
+      "source": "Fronkon Games",
+      "model_role": "feature",
+      "allowed_values_or_range": "参照表筛选条件之一；与主表同口径但不能当首发价",
+      "n_missing": 0
+    },
+    {
+      "table": "reference",
+      "field": "lang_count",
+      "label_zh": "商店语言数",
+      "type": "整数",
+      "definition": "参照表商店语言数；82 款缺失",
+      "source": "参照表",
+      "model_role": "feature",
+      "allowed_values_or_range": "与主表 fg_lang_count 同口径",
+      "n_missing": 82
+    },
+    {
+      "table": "reference",
+      "field": "zh_cn",
+      "label_zh": "支持简体中文",
+      "type": "0/1",
+      "definition": "参照表是否支持简体中文；82 款缺失",
+      "source": "参照表",
+      "model_role": "feature",
+      "allowed_values_or_range": "与主表 fg_zh_cn 同口径",
+      "n_missing": 82
+    },
+    {
+      "table": "reference",
+      "field": "multiplayer",
+      "label_zh": "有 Multi-player 标签",
+      "type": "0/1",
+      "definition": "参照表 Multi-player 标签；562 款缺失",
+      "source": "参照表",
+      "model_role": "feature",
+      "allowed_values_or_range": "与主表 fg_multiplayer 同口径",
+      "n_missing": 562
+    },
+    {
+      "table": "reference",
+      "field": "any_multi",
+      "label_zh": "有多人或合作标签",
+      "type": "0/1",
+      "definition": "参照表 Multi-player 或 Co-op 任一标签；562 款缺失",
+      "source": "参照表",
+      "model_role": "feature",
+      "allowed_values_or_range": "与主表 fg_any_multi 同口径",
+      "n_missing": 562
+    },
+    {
+      "table": "reference",
+      "field": "coop",
+      "label_zh": "有 Co-op 标签",
+      "type": "0/1",
+      "definition": "参照表 Co-op 标签；562 款缺失",
+      "source": "参照表",
+      "model_role": "feature",
+      "allowed_values_or_range": "与主表 fg_coop 同口径",
+      "n_missing": 562
+    },
+    {
+      "table": "reference",
+      "field": "indie",
+      "label_zh": "独立游戏标签",
+      "type": "0/1",
+      "definition": "参照表 Indie 标签；89 款缺失",
+      "source": "参照表",
+      "model_role": "feature",
+      "allowed_values_or_range": "覆盖分析用",
+      "n_missing": 89
+    },
+    {
+      "table": "reference",
+      "field": "early_access",
+      "label_zh": "抢先体验标签",
+      "type": "0/1",
+      "definition": "参照表 Early Access 标签；89 款缺失",
+      "source": "参照表",
+      "model_role": "feature",
+      "allowed_values_or_range": "覆盖分析用",
+      "n_missing": 89
+    },
+    {
+      "table": "reference",
+      "field": "spy_positive",
+      "label_zh": "SteamSpy 好评数",
+      "type": "整数",
+      "definition": "SteamSpy 来源好评数；9,099 款与 spy_negative 同时缺失",
+      "source": "SteamSpy（经参照表）",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "与主表 Census 评测量来源不同，不能直接混用",
+      "n_missing": 9099
+    },
+    {
+      "table": "reference",
+      "field": "spy_negative",
+      "label_zh": "SteamSpy 差评数",
+      "type": "整数",
+      "definition": "SteamSpy 来源差评数；9,099 款同时缺失",
+      "source": "SteamSpy（经参照表）",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "与主表 Census 评测量来源不同，不能直接混用",
+      "n_missing": 9099
+    },
+    {
+      "table": "derived_main",
+      "field": "log1p_reviews",
+      "label_zh": "对数评测量",
+      "type": "数值",
+      "definition": "log1p(reviews)，回归目标",
+      "source": "主表派生",
+      "model_role": "target",
+      "allowed_values_or_range": "0-14.17（约）",
+      "n_missing": 0
+    },
+    {
+      "table": "derived_main",
+      "field": "group4",
+      "label_zh": "四组分组",
+      "type": "分类",
+      "definition": "fg_any_multi × fg_lang_ge10 组合：nonmulti_lang_lt10 / nonmulti_lang_ge10 / multi_lang_lt10 / multi_lang_ge10",
+      "source": "主表派生",
+      "model_role": "group",
+      "allowed_values_or_range": "4 个水平",
+      "n_missing": 0
+    },
+    {
+      "table": "derived_split",
+      "field": "split",
+      "label_zh": "训练/测试划分",
+      "type": "分类",
+      "definition": "按 group4 × high_rating_90 分层，80% 训练、20% 测试，种子 20261222",
+      "source": "A 划分清单",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "train / test",
+      "n_missing": 0
+    },
+    {
+      "table": "derived_reference",
+      "field": "spy_total",
+      "label_zh": "SteamSpy 总评测量",
+      "type": "整数",
+      "definition": "spy_positive + spy_negative；9,099 款缺失",
+      "source": "参照表派生",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "1-1,187,798（非缺失）",
+      "n_missing": 9099
+    },
+    {
+      "table": "derived_reference",
+      "field": "spy_missing",
+      "label_zh": "SteamSpy 缺失标记",
+      "type": "逻辑",
+      "definition": "spy_positive 与 spy_negative 同时缺失",
+      "source": "参照表派生",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "TRUE/FALSE",
+      "n_missing": 0
+    },
+    {
+      "table": "derived_reference",
+      "field": "low_attention_lt96",
+      "label_zh": "低关注度标记",
+      "type": "逻辑",
+      "definition": "spy_total < 96；缺失为 NA",
+      "source": "参照表派生",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "TRUE/FALSE/NA",
+      "n_missing": 9099
+    },
+    {
+      "table": "derived_reference",
+      "field": "recent_2022_2024",
+      "label_zh": "近年标记",
+      "type": "逻辑",
+      "definition": "year >= 2022",
+      "source": "参照表派生",
+      "model_role": "auxiliary",
+      "allowed_values_or_range": "TRUE/FALSE",
+      "n_missing": 0
+    }
+  ],
+  "model_inputs": [
+    {
+      "field": "genre_cluster",
+      "label_zh": "游戏类型",
+      "type": "分类",
+      "allowed_values": "action_arcade | casual_puzzle | other | rpg_adventure | strategy_sim",
+      "form_mapping": "下拉选择，直接使用主表 genre_cluster 值"
+    },
+    {
+      "field": "T_price_bin",
+      "label_zh": "价格档",
+      "type": "分类",
+      "allowed_values": "0_under_5 | 1_5_to_10 | 2_10_to_20 | 3_20_to_30 | 4_30_plus",
+      "form_mapping": "下拉选择，直接使用主表 T_price_bin 值"
+    },
+    {
+      "field": "fg_any_multi",
+      "label_zh": "多人玩法（主口径）",
+      "type": "0/1",
+      "allowed_values": "0 = 否；1 = 是",
+      "form_mapping": "单选用 fg_any_multi；不要用 T_supports_coop 代替"
+    },
+    {
+      "field": "fg_lang_ge10",
+      "label_zh": "语言支持组（主口径）",
+      "type": "0/1",
+      "allowed_values": "0 = 少于10种；1 = 至少10种",
+      "form_mapping": "单选用 fg_lang_ge10；不要用 T_languages_high 代替"
+    },
+    {
+      "field": "fg_zh_cn",
+      "label_zh": "支持简体中文",
+      "type": "0/1",
+      "allowed_values": "0 = 否；1 = 是",
+      "form_mapping": "单选映射 fg_zh_cn"
+    },
+    {
+      "field": "release_year",
+      "label_zh": "发行年份",
+      "type": "整数",
+      "allowed_values": "2015-2024",
+      "form_mapping": "年份选择或输入"
+    },
+    {
+      "field": "T_release_month",
+      "label_zh": "发行月份",
+      "type": "整数",
+      "allowed_values": "1-12",
+      "form_mapping": "月份选择"
+    },
+    {
+      "field": "T_has_demo",
+      "label_zh": "是否有试玩版",
+      "type": "0/1",
+      "allowed_values": "0 = 否；1 = 是",
+      "form_mapping": "是/否映射 1/0"
+    },
+    {
+      "field": "platform_mac",
+      "label_zh": "支持 macOS",
+      "type": "0/1",
+      "allowed_values": "0 = 否；1 = 是",
+      "form_mapping": "是/否映射 1/0"
+    },
+    {
+      "field": "platform_linux",
+      "label_zh": "支持 Linux",
+      "type": "0/1",
+      "allowed_values": "0 = 否；1 = 是",
+      "form_mapping": "是/否映射 1/0"
+    },
+    {
+      "field": "fg_multiplayer",
+      "label_zh": "Multi-player 标签（对照）",
+      "type": "0/1",
+      "allowed_values": "0 = 否；1 = 是",
+      "form_mapping": "对照定义，不与 fg_any_multi 同时入模"
+    },
+    {
+      "field": "fg_coop",
+      "label_zh": "Co-op 标签（对照）",
+      "type": "0/1",
+      "allowed_values": "0 = 否；1 = 是",
+      "form_mapping": "对照定义，不与 fg_any_multi 同时入模"
+    },
+    {
+      "field": "fg_online_coop",
+      "label_zh": "在线合作",
+      "type": "0/1",
+      "allowed_values": "0 = 否；1 = 是",
+      "form_mapping": "是/否映射 1/0"
+    },
+    {
+      "field": "fg_online_pvp",
+      "label_zh": "在线 PvP",
+      "type": "0/1",
+      "allowed_values": "0 = 否；1 = 是",
+      "form_mapping": "是/否映射 1/0"
+    },
+    {
+      "field": "fg_indie",
+      "label_zh": "独立游戏标签",
+      "type": "0/1/NA",
+      "allowed_values": "0 = 否；1 = 是；NA = 缺失（7款）",
+      "form_mapping": "是/否/未知映射 1/0/NA"
+    },
+    {
+      "field": "fg_early_access",
+      "label_zh": "抢先体验",
+      "type": "0/1/NA",
+      "allowed_values": "0 = 否；1 = 是；NA = 缺失（7款）",
+      "form_mapping": "是/否/未知映射 1/0/NA"
+    },
+    {
+      "field": "fg_lang_count",
+      "label_zh": "商店语言数（连续）",
+      "type": "整数",
+      "allowed_values": "1-103",
+      "form_mapping": "连续语言数，可替代 fg_lang_ge10 做敏感性分析"
+    },
+    {
+      "field": "fg_audio_count",
+      "label_zh": "音频语言数",
+      "type": "整数",
+      "allowed_values": "0-103",
+      "form_mapping": "音频语言数，可选"
+    },
+    {
+      "field": "fg_final_usd",
+      "label_zh": "展示价 USD",
+      "type": "数值",
+      "allowed_values": "0.49-89.99（4款缺失）",
+      "form_mapping": "展示价，不是首发价；连续价格分析时排除 4 个缺失"
+    }
+  ],
+  "similar_examples": {
+    "exact_ok": {
+      "status": "ok",
+      "ok": true,
+      "message": "找到 45 款相似作品，满足全部筛选条件。",
+      "n": 45,
+      "min_n": 10,
+      "relaxed": false,
+      "relaxations": [],
+      "filters_requested": {
+        "genre_cluster": "strategy_sim",
+        "fg_any_multi": 1,
+        "price_bin": "4_30_plus",
+        "lang_ge10": {},
+        "zh_cn": {},
+        "year_range": {},
+        "has_demo": {},
+        "exclude_appid": {}
+      },
+      "filters_used": {
+        "genre_cluster": "strategy_sim",
+        "fg_any_multi": 1,
+        "price_bin": "4_30_plus",
+        "lang_ge10": {},
+        "zh_cn": {},
+        "year_range": {},
+        "has_demo": {},
+        "exclude_appid": {}
+      },
+      "games_top10": [
+        {
+          "rank": 1,
+          "appid": 1086940,
+          "name": "Baldur's Gate 3",
+          "release_year": 2023,
+          "genre_cluster": "strategy_sim",
+          "T_price_bin": "4_30_plus",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 15,
+          "fg_final_usd": 44.99,
+          "T_has_demo": 0,
+          "fg_indie": 0,
+          "reviews": 877814,
+          "log1p_reviews": 13.685191,
+          "positive_share": 0.968091,
+          "high_rating_90": 1
+        },
+        {
+          "rank": 2,
+          "appid": 526870,
+          "name": "Satisfactory",
+          "release_year": 2024,
+          "genre_cluster": "strategy_sim",
+          "T_price_bin": "4_30_plus",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 13,
+          "fg_final_usd": 27.99,
+          "T_has_demo": 0,
+          "fg_indie": 1,
+          "reviews": 286955,
+          "log1p_reviews": 12.567084,
+          "positive_share": 0.972797,
+          "high_rating_90": 1
+        },
+        {
+          "rank": 3,
+          "appid": 427520,
+          "name": "Factorio",
+          "release_year": 2020,
+          "genre_cluster": "strategy_sim",
+          "T_price_bin": "4_30_plus",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 30,
+          "fg_final_usd": 35,
+          "T_has_demo": 1,
+          "fg_indie": 1,
+          "reviews": 238686,
+          "log1p_reviews": 12.382908,
+          "positive_share": 0.975315,
+          "high_rating_90": 1
+        },
+        {
+          "rank": 4,
+          "appid": 435150,
+          "name": "Divinity: Original Sin 2 - Definitive Edition",
+          "release_year": 2017,
+          "genre_cluster": "strategy_sim",
+          "T_price_bin": "4_30_plus",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 13,
+          "fg_final_usd": 11.24,
+          "T_has_demo": 0,
+          "fg_indie": 0,
+          "reviews": 208216,
+          "log1p_reviews": 12.246336,
+          "positive_share": 0.956108,
+          "high_rating_90": 1
+        },
+        {
+          "rank": 5,
+          "appid": 813780,
+          "name": "Age of Empires II: Definitive Edition",
+          "release_year": 2019,
+          "genre_cluster": "strategy_sim",
+          "T_price_bin": "4_30_plus",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 17,
+          "fg_final_usd": 12.24,
+          "T_has_demo": 0,
+          "fg_indie": 0,
+          "reviews": 186062,
+          "log1p_reviews": 12.133841,
+          "positive_share": 0.949495,
+          "high_rating_90": 1
+        },
+        {
+          "rank": 6,
+          "appid": 466560,
+          "name": "Northgard: Definitive Edition",
+          "release_year": 2018,
+          "genre_cluster": "strategy_sim",
+          "T_price_bin": "4_30_plus",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 11,
+          "fg_final_usd": 13.99,
+          "T_has_demo": 0,
+          "fg_indie": 1,
+          "reviews": 69172,
+          "log1p_reviews": 11.144366,
+          "positive_share": 0.851558,
+          "high_rating_90": 0
+        },
+        {
+          "rank": 7,
+          "appid": 805550,
+          "name": "Assetto Corsa Competizione",
+          "release_year": 2019,
+          "genre_cluster": "strategy_sim",
+          "T_price_bin": "4_30_plus",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 12,
+          "fg_final_usd": 9.99,
+          "T_has_demo": 0,
+          "fg_indie": 0,
+          "reviews": 49676,
+          "log1p_reviews": 10.813297,
+          "positive_share": 0.927047,
+          "high_rating_90": 1
+        },
+        {
+          "rank": 8,
+          "appid": 655500,
+          "name": "MX Bikes",
+          "release_year": 2019,
+          "genre_cluster": "strategy_sim",
+          "T_price_bin": "4_30_plus",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 0,
+          "fg_zh_cn": 0,
+          "fg_lang_count": 1,
+          "fg_final_usd": 27.99,
+          "T_has_demo": 0,
+          "fg_indie": 0,
+          "reviews": 38640,
+          "log1p_reviews": 10.562069,
+          "positive_share": 0.942805,
+          "high_rating_90": 1
+        },
+        {
+          "rank": 9,
+          "appid": 325610,
+          "name": "Total War: ATTILA",
+          "release_year": 2015,
+          "genre_cluster": "strategy_sim",
+          "T_price_bin": "4_30_plus",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 0,
+          "fg_zh_cn": 0,
+          "fg_lang_count": 9,
+          "fg_final_usd": 11.24,
+          "T_has_demo": 0,
+          "fg_indie": 0,
+          "reviews": 38262,
+          "log1p_reviews": 10.552239,
+          "positive_share": 0.824682,
+          "high_rating_90": 0
+        },
+        {
+          "rank": 10,
+          "appid": 373420,
+          "name": "Divinity: Original Sin - Enhanced Edition",
+          "release_year": 2015,
+          "genre_cluster": "strategy_sim",
+          "T_price_bin": "4_30_plus",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 11,
+          "fg_final_usd": 3.99,
+          "T_has_demo": 0,
+          "fg_indie": 1,
+          "reviews": 33779,
+          "log1p_reviews": 10.427624,
+          "positive_share": 0.891441,
+          "high_rating_90": 0
+        }
+      ],
+      "distribution": {
+        "overall": [
+          {
+            "n": 45,
+            "reviews_min": 148,
+            "reviews_q25": 598,
+            "reviews_median": 2181,
+            "reviews_q75": 29887,
+            "reviews_max": 877814,
+            "mean_log1p_reviews": 8.38,
+            "sd_log1p_reviews": 2.368,
+            "median_positive_share": 0.8416,
+            "mean_positive_share": 0.819,
+            "high_rating_90_rate": 0.2,
+            "median_lang_count": 7,
+            "any_multi_share": 1
+          }
+        ],
+        "by_lang_ge10": [
+          {
+            "value": 0,
+            "n": 27,
+            "median_reviews": 877,
+            "mean_log1p_reviews": 7.229,
+            "median_positive_share": 0.8247,
+            "high_rating_90_rate": 0.1111
+          },
+          {
+            "value": 1,
+            "n": 18,
+            "median_reviews": 31498.5,
+            "mean_log1p_reviews": 10.105,
+            "median_positive_share": 0.8589,
+            "high_rating_90_rate": 0.3333
+          }
+        ],
+        "by_zh_cn": [
+          {
+            "value": 0,
+            "n": 25,
+            "median_reviews": 728,
+            "mean_log1p_reviews": 7.138,
+            "median_positive_share": 0.8444,
+            "high_rating_90_rate": 0.12
+          },
+          {
+            "value": 1,
+            "n": 20,
+            "median_reviews": 26551.5,
+            "mean_log1p_reviews": 9.932,
+            "median_positive_share": 0.8287,
+            "high_rating_90_rate": 0.3
+          }
+        ],
+        "by_group4": [
+          {
+            "group4": "nonmulti_lang_lt10",
+            "n": 0,
+            "median_reviews": null,
+            "mean_log1p_reviews": null,
+            "median_positive_share": null,
+            "high_rating_90_rate": null
+          },
+          {
+            "group4": "nonmulti_lang_ge10",
+            "n": 0,
+            "median_reviews": null,
+            "mean_log1p_reviews": null,
+            "median_positive_share": null,
+            "high_rating_90_rate": null
+          },
+          {
+            "group4": "multi_lang_lt10",
+            "n": 27,
+            "median_reviews": 877,
+            "mean_log1p_reviews": 7.229,
+            "median_positive_share": 0.8247,
+            "high_rating_90_rate": 0.1111
+          },
+          {
+            "group4": "multi_lang_ge10",
+            "n": 18,
+            "median_reviews": 31498.5,
+            "mean_log1p_reviews": 10.105,
+            "median_positive_share": 0.8589,
+            "high_rating_90_rate": 0.3333
+          }
+        ],
+        "by_any_multi": [
+          {
+            "value": 1,
+            "n": 45,
+            "median_reviews": 2181,
+            "mean_log1p_reviews": 8.38,
+            "median_positive_share": 0.8416,
+            "high_rating_90_rate": 0.2
+          }
+        ]
+      },
+      "language_comparison": [
+        {
+          "comparison": "语言支持分组 fg_lang_ge10",
+          "level_0": "少于10种语言",
+          "level_1": "至少10种语言",
+          "n_0": 27,
+          "n_1": 18,
+          "median_reviews_0": 877,
+          "median_reviews_1": 31498.5,
+          "median_reviews_diff_1_minus_0": 30621.5,
+          "mean_log1p_0": 7.229,
+          "mean_log1p_1": 10.105,
+          "mean_log1p_diff_1_minus_0": 2.876,
+          "sufficient": true,
+          "note": "两组样本均达到最小样本阈值；差异为历史关联，不代表因果或预期销量增幅。"
+        }
+      ],
+      "zh_cn_comparison": [
+        {
+          "comparison": "简体中文支持 fg_zh_cn",
+          "level_0": "不支持简体中文",
+          "level_1": "支持简体中文",
+          "n_0": 25,
+          "n_1": 20,
+          "median_reviews_0": 728,
+          "median_reviews_1": 26551.5,
+          "median_reviews_diff_1_minus_0": 25823.5,
+          "mean_log1p_0": 7.138,
+          "mean_log1p_1": 9.932,
+          "mean_log1p_diff_1_minus_0": 2.794,
+          "sufficient": true,
+          "note": "两组样本均达到最小样本阈值；差异为历史关联，不代表因果或预期销量增幅。"
+        }
+      ]
+    },
+    "insufficient": {
+      "status": "insufficient",
+      "ok": false,
+      "message": "仅找到 1 款作品，低于最小样本阈值 10，样本不足，结果仅供参考。",
+      "n": 1,
+      "min_n": 10,
+      "relaxed": false,
+      "relaxations": [],
+      "filters_requested": {
+        "genre_cluster": "other",
+        "fg_any_multi": 1,
+        "price_bin": "4_30_plus",
+        "lang_ge10": 1,
+        "zh_cn": 1,
+        "year_range": [2015, 2016],
+        "has_demo": 1,
+        "exclude_appid": {}
+      },
+      "filters_used": {
+        "genre_cluster": "other",
+        "fg_any_multi": 1,
+        "price_bin": "4_30_plus",
+        "lang_ge10": 1,
+        "zh_cn": 1,
+        "year_range": [2015, 2016],
+        "has_demo": 1,
+        "exclude_appid": {}
+      },
+      "games_top10": [
+        {
+          "rank": 1,
+          "appid": 375900,
+          "name": "Trackmania® Turbo",
+          "release_year": 2016,
+          "genre_cluster": "other",
+          "T_price_bin": "4_30_plus",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 10,
+          "fg_final_usd": 15.99,
+          "T_has_demo": 1,
+          "fg_indie": 0,
+          "reviews": 1625,
+          "log1p_reviews": 7.393878,
+          "positive_share": 0.665846,
+          "high_rating_90": 0
+        }
+      ],
+      "distribution": {
+        "overall": [
+          {
+            "n": 1,
+            "reviews_min": 1625,
+            "reviews_q25": 1625,
+            "reviews_median": 1625,
+            "reviews_q75": 1625,
+            "reviews_max": 1625,
+            "mean_log1p_reviews": 7.394,
+            "sd_log1p_reviews": null,
+            "median_positive_share": 0.6658,
+            "mean_positive_share": 0.6658,
+            "high_rating_90_rate": 0,
+            "median_lang_count": 10,
+            "any_multi_share": 1
+          }
+        ],
+        "by_lang_ge10": [
+          {
+            "value": 1,
+            "n": 1,
+            "median_reviews": 1625,
+            "mean_log1p_reviews": 7.394,
+            "median_positive_share": 0.6658,
+            "high_rating_90_rate": 0
+          }
+        ],
+        "by_zh_cn": [
+          {
+            "value": 1,
+            "n": 1,
+            "median_reviews": 1625,
+            "mean_log1p_reviews": 7.394,
+            "median_positive_share": 0.6658,
+            "high_rating_90_rate": 0
+          }
+        ],
+        "by_group4": [
+          {
+            "group4": "nonmulti_lang_lt10",
+            "n": 0,
+            "median_reviews": null,
+            "mean_log1p_reviews": null,
+            "median_positive_share": null,
+            "high_rating_90_rate": null
+          },
+          {
+            "group4": "nonmulti_lang_ge10",
+            "n": 0,
+            "median_reviews": null,
+            "mean_log1p_reviews": null,
+            "median_positive_share": null,
+            "high_rating_90_rate": null
+          },
+          {
+            "group4": "multi_lang_lt10",
+            "n": 0,
+            "median_reviews": null,
+            "mean_log1p_reviews": null,
+            "median_positive_share": null,
+            "high_rating_90_rate": null
+          },
+          {
+            "group4": "multi_lang_ge10",
+            "n": 1,
+            "median_reviews": 1625,
+            "mean_log1p_reviews": 7.394,
+            "median_positive_share": 0.6658,
+            "high_rating_90_rate": 0
+          }
+        ],
+        "by_any_multi": [
+          {
+            "value": 1,
+            "n": 1,
+            "median_reviews": 1625,
+            "mean_log1p_reviews": 7.394,
+            "median_positive_share": 0.6658,
+            "high_rating_90_rate": 0
+          }
+        ]
+      },
+      "language_comparison": [
+        {
+          "comparison": "语言支持分组 fg_lang_ge10",
+          "level_0": "少于10种语言",
+          "level_1": "至少10种语言",
+          "n_0": null,
+          "n_1": 1,
+          "median_reviews_0": null,
+          "median_reviews_1": 1625,
+          "median_reviews_diff_1_minus_0": null,
+          "mean_log1p_0": null,
+          "mean_log1p_1": 7.394,
+          "mean_log1p_diff_1_minus_0": null,
+          "sufficient": false,
+          "note": "至少一组样本不足（阈值 10），组间比较仅供参考。"
+        }
+      ],
+      "zh_cn_comparison": [
+        {
+          "comparison": "简体中文支持 fg_zh_cn",
+          "level_0": "不支持简体中文",
+          "level_1": "支持简体中文",
+          "n_0": null,
+          "n_1": 1,
+          "median_reviews_0": null,
+          "median_reviews_1": 1625,
+          "median_reviews_diff_1_minus_0": null,
+          "mean_log1p_0": null,
+          "mean_log1p_1": 7.394,
+          "mean_log1p_diff_1_minus_0": null,
+          "sufficient": false,
+          "note": "至少一组样本不足（阈值 10），组间比较仅供参考。"
+        }
+      ]
+    },
+    "relaxed": {
+      "status": "ok",
+      "ok": true,
+      "message": "精确条件下样本不足，已放宽 6 项条件；当前找到 56 款相似作品。放宽说明：放宽发行年份范围（原 2015-2016，现不限制年份）；放宽试玩版条件（原 T_has_demo = 1，现不限制）；放宽语言支持条件（原 fg_lang_ge10 = 1，现不限制）；放宽简体中文条件（原 fg_zh_cn = 1，现不限制）；放宽价格档（原 4_30_plus，现包含 3_20_to_30、4_30_plus）；取消价格档限制（不再限制价格档）。",
+      "n": 56,
+      "min_n": 10,
+      "relaxed": true,
+      "relaxations": ["放宽发行年份范围（原 2015-2016，现不限制年份）", "放宽试玩版条件（原 T_has_demo = 1，现不限制）", "放宽语言支持条件（原 fg_lang_ge10 = 1，现不限制）", "放宽简体中文条件（原 fg_zh_cn = 1，现不限制）", "放宽价格档（原 4_30_plus，现包含 3_20_to_30、4_30_plus）", "取消价格档限制（不再限制价格档）"],
+      "filters_requested": {
+        "genre_cluster": "other",
+        "fg_any_multi": 1,
+        "price_bin": "4_30_plus",
+        "lang_ge10": 1,
+        "zh_cn": 1,
+        "year_range": [2015, 2016],
+        "has_demo": 1,
+        "exclude_appid": {}
+      },
+      "filters_used": {
+        "genre_cluster": "other",
+        "fg_any_multi": 1,
+        "exclude_appid": {}
+      },
+      "games_top10": [
+        {
+          "rank": 1,
+          "appid": 620980,
+          "name": "Beat Saber",
+          "release_year": 2019,
+          "genre_cluster": "other",
+          "T_price_bin": "3_20_to_30",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 0,
+          "fg_zh_cn": 0,
+          "fg_lang_count": 7,
+          "fg_final_usd": 29.99,
+          "T_has_demo": 0,
+          "fg_indie": 1,
+          "reviews": 76644,
+          "log1p_reviews": 11.24694,
+          "positive_share": 0.954674,
+          "high_rating_90": 1
+        },
+        {
+          "rank": 2,
+          "appid": 383980,
+          "name": "Rivals of Aether",
+          "release_year": 2017,
+          "genre_cluster": "other",
+          "T_price_bin": "3_20_to_30",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 0,
+          "fg_zh_cn": 0,
+          "fg_lang_count": 2,
+          "fg_final_usd": 14.99,
+          "T_has_demo": 0,
+          "fg_indie": 1,
+          "reviews": 38569,
+          "log1p_reviews": 10.56023,
+          "positive_share": 0.95989,
+          "high_rating_90": 1
+        },
+        {
+          "rank": 3,
+          "appid": 341800,
+          "name": "Keep Talking and Nobody Explodes",
+          "release_year": 2015,
+          "genre_cluster": "other",
+          "T_price_bin": "2_10_to_20",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 26,
+          "fg_final_usd": 4.49,
+          "T_has_demo": 0,
+          "fg_indie": 1,
+          "reviews": 17257,
+          "log1p_reviews": 9.756031,
+          "positive_share": 0.972765,
+          "high_rating_90": 1
+        },
+        {
+          "rank": 4,
+          "appid": 621830,
+          "name": "WRC 7 FIA World Rally Championship",
+          "release_year": 2017,
+          "genre_cluster": "other",
+          "T_price_bin": "2_10_to_20",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 12,
+          "fg_final_usd": 1.99,
+          "T_has_demo": 0,
+          "fg_indie": 0,
+          "reviews": 16567,
+          "log1p_reviews": 9.715228,
+          "positive_share": 0.825315,
+          "high_rating_90": 0
+        },
+        {
+          "rank": 5,
+          "appid": 485610,
+          "name": "Soccer Online: Ball 3D",
+          "release_year": 2017,
+          "genre_cluster": "other",
+          "T_price_bin": "0_under_5",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 29,
+          "fg_final_usd": 0.49,
+          "T_has_demo": 0,
+          "fg_indie": 0,
+          "reviews": 10739,
+          "log1p_reviews": 9.28173,
+          "positive_share": 0.844492,
+          "high_rating_90": 0
+        },
+        {
+          "rank": 6,
+          "appid": 518150,
+          "name": "Intruder",
+          "release_year": 2019,
+          "genre_cluster": "other",
+          "T_price_bin": "2_10_to_20",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 0,
+          "fg_zh_cn": 0,
+          "fg_lang_count": 1,
+          "fg_final_usd": 9.99,
+          "T_has_demo": 0,
+          "fg_indie": 0,
+          "reviews": 7070,
+          "log1p_reviews": 8.863757,
+          "positive_share": 0.902546,
+          "high_rating_90": 1
+        },
+        {
+          "rank": 7,
+          "appid": 235800,
+          "name": "Audiosurf 2",
+          "release_year": 2015,
+          "genre_cluster": "other",
+          "T_price_bin": "2_10_to_20",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 0,
+          "fg_zh_cn": 0,
+          "fg_lang_count": 1,
+          "fg_final_usd": 3.74,
+          "T_has_demo": 1,
+          "fg_indie": 1,
+          "reviews": 6057,
+          "log1p_reviews": 8.709135,
+          "positive_share": 0.829619,
+          "high_rating_90": 0
+        },
+        {
+          "rank": 8,
+          "appid": 517710,
+          "name": "Redout: Enhanced Edition",
+          "release_year": 2016,
+          "genre_cluster": "other",
+          "T_price_bin": "2_10_to_20",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 12,
+          "fg_final_usd": 4.99,
+          "T_has_demo": 1,
+          "fg_indie": 0,
+          "reviews": 4686,
+          "log1p_reviews": 8.452548,
+          "positive_share": 0.85446,
+          "high_rating_90": 0
+        },
+        {
+          "rank": 9,
+          "appid": 667720,
+          "name": "Red Faction Guerrilla Re-Mars-tered",
+          "release_year": 2018,
+          "genre_cluster": "other",
+          "T_price_bin": "2_10_to_20",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 11,
+          "fg_final_usd": 19.99,
+          "T_has_demo": 0,
+          "fg_indie": null,
+          "reviews": 4518,
+          "log1p_reviews": 8.416046,
+          "positive_share": 0.795706,
+          "high_rating_90": 0
+        },
+        {
+          "rank": 10,
+          "appid": 953880,
+          "name": "First Class Trouble",
+          "release_year": 2021,
+          "genre_cluster": "other",
+          "T_price_bin": "0_under_5",
+          "fg_any_multi": 1,
+          "fg_lang_ge10": 1,
+          "fg_zh_cn": 1,
+          "fg_lang_count": 12,
+          "fg_final_usd": 5.99,
+          "T_has_demo": 0,
+          "fg_indie": 1,
+          "reviews": 4460,
+          "log1p_reviews": 8.403128,
+          "positive_share": 0.793722,
+          "high_rating_90": 0
+        }
+      ],
+      "distribution": {
+        "overall": [
+          {
+            "n": 56,
+            "reviews_min": 134,
+            "reviews_q25": 348.75,
+            "reviews_median": 663.5,
+            "reviews_q75": 1822.75,
+            "reviews_max": 76644,
+            "mean_log1p_reviews": 6.87,
+            "sd_log1p_reviews": 1.447,
+            "median_positive_share": 0.8089,
+            "mean_positive_share": 0.7754,
+            "high_rating_90_rate": 0.25,
+            "median_lang_count": 7,
+            "any_multi_share": 1
+          }
+        ],
+        "by_lang_ge10": [
+          {
+            "value": 0,
+            "n": 40,
+            "median_reviews": 508.5,
+            "mean_log1p_reviews": 6.567,
+            "median_positive_share": 0.8292,
+            "high_rating_90_rate": 0.325
+          },
+          {
+            "value": 1,
+            "n": 16,
+            "median_reviews": 2406.5,
+            "mean_log1p_reviews": 7.627,
+            "median_positive_share": 0.7399,
+            "high_rating_90_rate": 0.0625
+          }
+        ],
+        "by_zh_cn": [
+          {
+            "value": 0,
+            "n": 34,
+            "median_reviews": 515.5,
+            "mean_log1p_reviews": 6.648,
+            "median_positive_share": 0.8292,
+            "high_rating_90_rate": 0.2941
+          },
+          {
+            "value": 1,
+            "n": 22,
+            "median_reviews": 896,
+            "mean_log1p_reviews": 7.214,
+            "median_positive_share": 0.7684,
+            "high_rating_90_rate": 0.1818
+          }
+        ],
+        "by_group4": [
+          {
+            "group4": "nonmulti_lang_lt10",
+            "n": 0,
+            "median_reviews": null,
+            "mean_log1p_reviews": null,
+            "median_positive_share": null,
+            "high_rating_90_rate": null
+          },
+          {
+            "group4": "nonmulti_lang_ge10",
+            "n": 0,
+            "median_reviews": null,
+            "mean_log1p_reviews": null,
+            "median_positive_share": null,
+            "high_rating_90_rate": null
+          },
+          {
+            "group4": "multi_lang_lt10",
+            "n": 40,
+            "median_reviews": 508.5,
+            "mean_log1p_reviews": 6.567,
+            "median_positive_share": 0.8292,
+            "high_rating_90_rate": 0.325
+          },
+          {
+            "group4": "multi_lang_ge10",
+            "n": 16,
+            "median_reviews": 2406.5,
+            "mean_log1p_reviews": 7.627,
+            "median_positive_share": 0.7399,
+            "high_rating_90_rate": 0.0625
+          }
+        ],
+        "by_any_multi": [
+          {
+            "value": 1,
+            "n": 56,
+            "median_reviews": 663.5,
+            "mean_log1p_reviews": 6.87,
+            "median_positive_share": 0.8089,
+            "high_rating_90_rate": 0.25
+          }
+        ]
+      },
+      "language_comparison": [
+        {
+          "comparison": "语言支持分组 fg_lang_ge10",
+          "level_0": "少于10种语言",
+          "level_1": "至少10种语言",
+          "n_0": 40,
+          "n_1": 16,
+          "median_reviews_0": 508.5,
+          "median_reviews_1": 2406.5,
+          "median_reviews_diff_1_minus_0": 1898,
+          "mean_log1p_0": 6.567,
+          "mean_log1p_1": 7.627,
+          "mean_log1p_diff_1_minus_0": 1.06,
+          "sufficient": true,
+          "note": "两组样本均达到最小样本阈值；差异为历史关联，不代表因果或预期销量增幅。"
+        }
+      ],
+      "zh_cn_comparison": [
+        {
+          "comparison": "简体中文支持 fg_zh_cn",
+          "level_0": "不支持简体中文",
+          "level_1": "支持简体中文",
+          "n_0": 34,
+          "n_1": 22,
+          "median_reviews_0": 515.5,
+          "median_reviews_1": 896,
+          "median_reviews_diff_1_minus_0": 380.5,
+          "mean_log1p_0": 6.648,
+          "mean_log1p_1": 7.214,
+          "mean_log1p_diff_1_minus_0": 0.566,
+          "sufficient": true,
+          "note": "两组样本均达到最小样本阈值；差异为历史关联，不代表因果或预期销量增幅。"
+        }
+      ]
+    }
+  }
+}
