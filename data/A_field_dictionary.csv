@@ -1,0 +1,68 @@
+﻿"table","field","label_zh","type","definition","source","model_role","allowed_values_or_range","n_missing"
+"main","appid","Steam AppID（主键）","整数","Steam 商店唯一标识，用于跨表关联与划分","Census / 主表","id","唯一；不进入模型",0
+"main","name","游戏名称","文本","商店显示名称","主表","auxiliary","不进入模型",0
+"main","release_date","发行日期","日期","主表发行日期（与 Census 口径一致）","Census / 主表","auxiliary","用于派生 release_year、T_release_month",0
+"main","release_year","发行年份","整数","发行日期所在年份，范围 2015-2024","主表派生","feature","2015-2024；B/C 可作控制变量",0
+"main","T_release_month","发行月份","整数","发行日期所在月份，1-12","主表（T_* 口径）","feature","可作控制变量",0
+"main","genre_cluster","类型聚类","分类","游戏类型聚类：action_arcade / casual_puzzle / other / rpg_adventure / strategy_sim","主表（T_* 口径）","feature","表单下拉选项；也用于相似作品筛选",0
+"main","num_genres","类型标签数量","整数","游戏类型标签个数，0-10","主表（T_* 口径）","feature","可选控制变量",0
+"main","T_has_demo","是否有试玩版","0/1","是否有 Demo（Census 口径）","主表（T_* 口径）","feature","0/1",0
+"main","T_supports_coop","是否支持合作（Census 口径）","0/1","Census 合作支持标记；与 fg_coop 仅差 4 款，与 fg_multiplayer 差 767 款","主表（T_* 口径）","feature","对照字段；玩法主口径用 fg_any_multi",0
+"main","T_languages_high","是否高语言支持（Census 口径）","0/1","Census 语言高支持标记；与 fg_lang_ge10 差 12 款","主表（T_* 口径）","feature","对照字段；语言主口径用 fg_lang_ge10",0
+"main","T_price_bin","价格档","分类","价格档：0_under_5 / 1_5_to_10 / 2_10_to_20 / 3_20_to_30 / 4_30_plus","主表（T_* 口径）","feature","表单下拉选项；与 fg_list_usd 档位不一致 162/1,631 款",0
+"main","platform_mac","支持 macOS","0/1","是否支持 macOS","主表（T_* 口径）","feature","0/1",0
+"main","platform_linux","支持 Linux","0/1","是否支持 Linux","主表（T_* 口径）","feature","0/1",0
+"main","total_positive","好评总数","整数","累计好评数（Census）","The Game Census","leakage_exclude","目标/泄漏字段，禁止作为预测变量",0
+"main","total_negative","差评总数","整数","累计差评数（Census）","The Game Census","leakage_exclude","目标/泄漏字段，禁止作为预测变量",0
+"main","reviews","累计评测量","整数","total_positive + total_negative，范围 96-1,425,252","The Game Census","target","回归目标为 log1p(reviews)；分类中也不得作为输入",0
+"main","positive_share","好评率","数值","total_positive / reviews，范围 0-1","The Game Census 派生","leakage_exclude","目标/泄漏字段，禁止作为预测变量",0
+"main","high_rating_90","高口碑标签（好评率 >= 90%）","0/1","positive_share >= 0.9 记为 1，否则 0","The Game Census 派生","target","C 的分类标签；不得作为输入",0
+"main","fg_matched","Fronkon 匹配标记","0/1","是否匹配到 Fronkon 来源，主表全部为 1","Fronkon Games 补入","auxiliary","仅作质量检查",0
+"main","fg_name_match","名称一致标记","0/1","两来源游戏名称是否一致；37 款不一致","Fronkon Games 补入","auxiliary","不一致不剔除，按 AppID 关联",0
+"main","fg_updated_utc","Fronkon 快照时间","时间","Fronkon 字段更新时间（2026-12-06 至 2026-12-20 UTC），不是评测日期","Fronkon Games 补入","auxiliary","不得当作评测时间或发行后表现",4981
+"main","fg_release_date","Fronkon 发行日期","日期","Fronkon 来源的发行日期","Fronkon Games 补入","auxiliary","与主表日期比对",0
+"main","release_date_match","发行日期一致标记","0/1","两来源发行日期是否一致；3 款为 0","跨来源比对派生","auxiliary","3 款为 Classic/重制版名称差异，主表保留并打标",0
+"main","fg_list_usd","折前价 USD","数值","Fronkon 折前价格；仅 1,631 款有值（24.7%）","Fronkon Games 补入","feature","缺失多，不用于全样本连续价格分析；非首发价",4983
+"main","fg_final_usd","展示价 USD","数值","Fronkon 展示价格，可能包含折扣；4 款缺失","Fronkon Games 补入","feature","不是首发价；连续价格分析时排除 4 个缺失",4
+"main","fg_discount_pct","折扣百分比","整数","展示价相对折前价的折扣百分比；仅 1,631 款有值","Fronkon Games 补入","auxiliary","缺失多，不建议入模",4983
+"main","fg_languages","语言列表","文本","竖线分隔的商店语言及地区变体列表","Fronkon Games 补入","auxiliary","仅用于派生语言数",0
+"main","fg_lang_count","商店语言数","整数","商店列出的语言及地区变体数，1-103；58 款超过 30","Fronkon Games 补入","feature","连续语言数，可替代 fg_lang_ge10 做敏感性分析；不等于翻译质量",0
+"main","fg_lang_ge10","语言支持组（至少 10 种）","0/1","fg_lang_count >= 10 记为 1；主语言分组口径","Fronkon Games 派生","group","B/C 四组分析的语言分组；D 表单语言选项映射到此字段",0
+"main","fg_zh_cn","支持简体中文","0/1","商店语言列表是否包含简体中文","Fronkon Games 派生","feature","可选表单条件",0
+"main","fg_audio_count","音频语言数","整数","音频语言数量，0-103","Fronkon Games 补入","feature","可选控制变量",0
+"main","fg_zh_cn_audio","支持简体中文音频","0/1","是否支持简体中文音频","Fronkon Games 补入","feature","可选控制变量",0
+"main","fg_multiplayer","有 Multi-player 标签","0/1","独立 Multi-player 标签","Fronkon Games 补入","feature","玩法对照定义",0
+"main","fg_any_multi","有 Multi-player 或 Co-op 标签（主口径）","0/1","fg_multiplayer 或 fg_coop 任一为 1；主玩法分组口径","Fronkon Games 派生","group","B/C 四组分析的玩法分组；D 表单玩法选项映射到此字段",0
+"main","fg_coop","有 Co-op 标签","0/1","独立 Co-op 标签","Fronkon Games 补入","feature","玩法对照定义",0
+"main","fg_online_coop","在线合作标签","0/1","是否有在线合作标签","Fronkon Games 补入","feature","可选控制变量",0
+"main","fg_online_pvp","在线 PvP 标签","0/1","是否有在线 PvP 标签","Fronkon Games 补入","feature","可选控制变量",0
+"main","fg_indie","独立游戏标签","0/1","是否有 Indie 类型标签；7 款缺失","Fronkon Games 补入","feature","不能据此判断开发人数或预算；缺失 7 款",7
+"main","fg_early_access","抢先体验标签","0/1","是否有 Early Access 标签；7 款缺失","Fronkon Games 补入","feature","缺失 7 款",7
+"main","fg_developers","开发商","文本","开发商名称，逗号分隔；8 款缺失","Fronkon Games 补入","auxiliary","仅作描述，不建议直接入模",8
+"main","fg_publishers","发行商","文本","发行商名称，逗号分隔；31 款缺失","Fronkon Games 补入","auxiliary","仅作描述，不建议直接入模",31
+"main","fg_genres","类型标签列表","文本","Fronkon 类型标签，逗号分隔；7 款缺失","Fronkon Games 补入","auxiliary","描述用；主类型用 genre_cluster",7
+"main","fg_tags5","前 5 个标签","文本","竖线分隔的前 5 个商店标签；63 款缺失","Fronkon Games 补入","auxiliary","描述用，不建议直接入模",63
+"main","lang_flag_diff","语言标记差异","0/1","T_languages_high 与 fg_lang_ge10 不一致；12 款","跨来源比对派生","auxiliary","质量检查；主口径用 fg_lang_ge10",0
+"main","multi_flag_diff","多人标记差异","0/1","T_supports_coop 与 fg_multiplayer 不一致；767 款","跨来源比对派生","auxiliary","质量检查；主口径用 fg_any_multi",0
+"main","coop_flag_diff","合作标记差异","0/1","T_supports_coop 与 fg_coop 不一致；4 款","跨来源比对派生","auxiliary","质量检查；主口径用 fg_any_multi",0
+"main","price_bin_diff","价格档差异","0/1/NA","T_price_bin 与 fg_list_usd 所在档不一致；仅 1,631 款可算，162 款为 1","跨来源比对派生","auxiliary","质量检查；缺失 4,983 款",4983
+"reference","appid","Steam AppID","整数","参照表主键","参照表","id","与主表按 AppID 关联；参照表 74,333 行唯一",0
+"reference","year","发行年份","整数","参照表发行年份，2015-2024","参照表","feature","与主表 release_year 比对",0
+"reference","in_main","是否在主表","0/1","1 表示该 AppID 出现在主表，0 表示未入选主表","参照表","group","参照表内部按 in_main 分组比较；不得直接与主表拼接",0
+"reference","fg_final_usd","展示价 USD","数值","参照表展示价格（>0），可能含折扣，最高 999.98","Fronkon Games","feature","参照表筛选条件之一；与主表同口径但不能当首发价",0
+"reference","lang_count","商店语言数","整数","参照表商店语言数；82 款缺失","参照表","feature","与主表 fg_lang_count 同口径",82
+"reference","zh_cn","支持简体中文","0/1","参照表是否支持简体中文；82 款缺失","参照表","feature","与主表 fg_zh_cn 同口径",82
+"reference","multiplayer","有 Multi-player 标签","0/1","参照表 Multi-player 标签；562 款缺失","参照表","feature","与主表 fg_multiplayer 同口径",562
+"reference","any_multi","有多人或合作标签","0/1","参照表 Multi-player 或 Co-op 任一标签；562 款缺失","参照表","feature","与主表 fg_any_multi 同口径",562
+"reference","coop","有 Co-op 标签","0/1","参照表 Co-op 标签；562 款缺失","参照表","feature","与主表 fg_coop 同口径",562
+"reference","indie","独立游戏标签","0/1","参照表 Indie 标签；89 款缺失","参照表","feature","覆盖分析用",89
+"reference","early_access","抢先体验标签","0/1","参照表 Early Access 标签；89 款缺失","参照表","feature","覆盖分析用",89
+"reference","spy_positive","SteamSpy 好评数","整数","SteamSpy 来源好评数；9,099 款与 spy_negative 同时缺失","SteamSpy（经参照表）","auxiliary","与主表 Census 评测量来源不同，不能直接混用",9099
+"reference","spy_negative","SteamSpy 差评数","整数","SteamSpy 来源差评数；9,099 款同时缺失","SteamSpy（经参照表）","auxiliary","与主表 Census 评测量来源不同，不能直接混用",9099
+"derived_main","log1p_reviews","对数评测量","数值","log1p(reviews)，回归目标","主表派生","target","0-14.17（约）",0
+"derived_main","group4","四组分组","分类","fg_any_multi × fg_lang_ge10 组合：nonmulti_lang_lt10 / nonmulti_lang_ge10 / multi_lang_lt10 / multi_lang_ge10","主表派生","group","4 个水平",0
+"derived_split","split","训练/测试划分","分类","按 group4 × high_rating_90 分层，80% 训练、20% 测试，种子 20261222","A 划分清单","auxiliary","train / test",0
+"derived_reference","spy_total","SteamSpy 总评测量","整数","spy_positive + spy_negative；9,099 款缺失","参照表派生","auxiliary","1-1,187,798（非缺失）",9099
+"derived_reference","spy_missing","SteamSpy 缺失标记","逻辑","spy_positive 与 spy_negative 同时缺失","参照表派生","auxiliary","TRUE/FALSE",0
+"derived_reference","low_attention_lt96","低关注度标记","逻辑","spy_total < 96；缺失为 NA","参照表派生","auxiliary","TRUE/FALSE/NA",9099
+"derived_reference","recent_2022_2024","近年标记","逻辑","year >= 2022","参照表派生","auxiliary","TRUE/FALSE",0

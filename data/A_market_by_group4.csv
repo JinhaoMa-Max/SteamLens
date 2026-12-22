@@ -1,0 +1,5 @@
+﻿"group4","n","share_pct","median_reviews","mean_reviews","mean_log1p_reviews","sd_log1p_reviews","median_positive_share","mean_positive_share","high_rating_90_rate"
+"nonmulti_lang_lt10",3797,57.41,411,2282,6.354,1.27,0.8141,0.7849,0.2397
+"multi_lang_lt10",1209,18.28,698,4581.9,6.88,1.517,0.8055,0.7806,0.182
+"nonmulti_lang_ge10",1032,15.6,1490,13374.5,7.522,1.805,0.847,0.821,0.3004
+"multi_lang_ge10",576,8.71,4612.5,47572,8.624,2.141,0.825,0.7985,0.2378

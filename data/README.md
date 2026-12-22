@@ -11,6 +11,25 @@
 
 **不要直接纵向拼接。** 参照表中 `in_main = 1` 的 6,610 款已在主表出现。参照表的 `spy_positive`、`spy_negative` 来自 SteamSpy，9,099 行的双零记录可能代表没取到数据，已同时留空。比较两组时在参照表内按 `in_main` 分组，使用同一套计数。
 
+## 成员 A 冻结产物（`v1.0-20261222`）
+
+A 在两张源表之外只新增 AppID 划分清单、字段字典、聚合统计和 D5 页面数据包，不保存整表副本；`data/` 合计约 5.8 MB。完整说明见 [成员 A 交接说明](../docs/A_交接说明.md)，版本、校验和复现记录见 [A_freeze_manifest.md](A_freeze_manifest.md)。
+
+| 文件 | 内容 |
+| --- | --- |
+| [A_split.csv](A_split.csv) | 6,614 行 AppID 划分清单：`appid`、`split`（train 5,289 / test 1,325）、`group4`、`fg_any_multi`、`fg_lang_ge10`、`release_year`、`genre_cluster`、`T_price_bin`、`reviews`、`positive_share`、`high_rating_90`。B、C 必须按 `appid` 左连接，不要自行重新抽样 |
+| [A_split_summary.csv](A_split_summary.csv) | `group4 × high_rating_90` 8 个分层的训练/测试计数 |
+| [A_field_dictionary.csv](A_field_dictionary.csv) | 67 个字段的字典（主表 47、参照表 13、派生 7），含类型、来源与说明 |
+| [A_model_inputs.csv](A_model_inputs.csv) | 19 个规范模型输入字段及 D 表单映射说明 |
+| [A_quality_checks.csv](A_quality_checks.csv)、[A_missing_summary.csv](A_missing_summary.csv)、[A_cross_source_summary.csv](A_cross_source_summary.csv)、[A_excluded_rows.csv](A_excluded_rows.csv) | 主表校验、非零缺失、跨来源差异和清洗剔除统计 |
+| `A_market_*.csv` | 市场概览及按年份、类型、价格档、四组统计 |
+| `A_transform_*.csv` | 原始与 `log1p(reviews)` 分布、分位数和异常值对比 |
+| `A_reference_*.csv` | 参照表重合、年份、SteamSpy 关注度、低关注度、近年、独立游戏、结构与高关注未入选统计 |
+| [A_dashboard_payload.json](A_dashboard_payload.json) | D5 市场概览、数据探索、预处理页面的数据包（含 `meta`、`pages`、字段字典、模型输入、相似查询示例） |
+| [A_summary_tables.rds](A_summary_tables.rds) | 上述统计表的 R 列表 |
+
+冻结口径要点：玩法主口径 `fg_any_multi`（1,785 款），语言主口径 `fg_lang_ge10`（1,608 款），四组为 `nonmulti_lang_lt10` 3,797、`nonmulti_lang_ge10` 1,032、`multi_lang_lt10` 1,209、`multi_lang_ge10` 576；回归目标 `log1p_reviews`，分类目标 `high_rating_90`（1,577 款，23.84%）。清洗剔除 0 行，异常值只打标不删除。
+
 ## 建模前统一口径
 
 - **玩法**　建议用 `fg_any_multi` 表示有 Multi-player 或 Co-op 任一标签，分别用 `fg_multiplayer`、`fg_coop` 做对照。原 `T_supports_coop` 与独立 Co-op 标签仅差 4 款，与独立 Multi-player 标签差 767 款。
