@@ -404,7 +404,7 @@ save_fig(
 )
 ```
 
-**图 3 解读**：样本集中在 2015—2019 年（5,601 款，84.7%），2022—2024 年合计仅 396 款，因此任何“近年趋势”都要注意小样本波动。评测量中位数在 2019 年最高（772），2022 年最低（143）但该年只有 143 款。价格档呈明显正相关：30 美元以上档中位数 9,552，低于 5 美元档仅 378；但高价档只有 256 款，且与类型、多人标签、语言支持高度相关，不能直接作因果解读。
+**图 3 解读**：样本集中在 2015—2019 年（5,601 款，84.7%），2022—2024 年合计仅 396 款，因此任何“近年趋势”都要注意小样本波动。评测量中位数在 2023 年最高（1,748 条，94 款），2024 年最低（480 条，159 款）；2022 年共 143 款，中位数为 1,374。价格档呈明显正相关：30 美元以上档中位数 9,552.5，低于 5 美元档仅 378；但高价档只有 256 款，且与类型、多人标签、语言支持高度相关，不能直接作因果解读。
 
 ```{r fig-genre, fig.height=4.2, echo=FALSE}
 g <- market$by_genre
@@ -442,7 +442,7 @@ show_table(market$by_any_multi, caption = "按玩法主口径 fg_any_multi 统�
 show_table(market$by_zh_cn, caption = "按简体中文支持 fg_zh_cn 统计", digits = 3)
 ```
 
-语言支持至少 10 种的作品评测量中位数 2,083，远高于少于 10 种的 456；支持简体中文的作品中位数 1,199，高于不支持的 428；多人/合作作品中位数 1,123，高于非多人 489，但高评分率（好评率 >= 90%）反而略低（20.0% vs 25.3%），说明“关注度”和“好评率”是两个不同维度。
+语言支持至少 10 种的作品评测量中位数 2,083，远高于少于 10 种的 456；支持简体中文的作品中位数 1,199，高于不支持的 427.5；多人/合作作品中位数 1,123，高于非多人 489，但高评分率（好评率 >= 90%）反而略低（20.0% vs 25.3%），说明“关注度”和“好评率”是两个不同维度。
 
 # 参照表覆盖分析与“为什么不能直接拼接”
 
@@ -511,7 +511,7 @@ p <- ggplot(ref_spy, aes(x = log10(spy_total + 1), fill = in_main_f, colour = in
 save_fig(p, "fig6_reference_spy.png", width = 8.2, height = 4.2)
 ```
 
-**图 6 解读**：`in_main = 0` 的 SteamSpy 评测量中位数只有 15，Q3 为 52，83.5% 低于 96；`in_main = 1` 中位数 523，Q3 为 1,971，仅 0.4% 低于 96。但 `in_main = 0` 中仍有 9,659 款达到 96 以上、459 款超过 10,000，包含 Black Myth: Wukong、Elden Ring 等高关注作品，所以“未入选主表”不等于“低关注度”。同时 `in_main = 0` 的 SteamSpy 缺失率 13.3%，比 `in_main = 1` 的 1.0% 高得多，缺失本身也可能与作品关注度相关。
+**图 6 解读**：`in_main = 0` 的 SteamSpy 评测量中位数只有 15，Q3 为 52，83.5% 低于 96；`in_main = 1` 中位数 523，Q3 为 1,971，仅 0.4% 低于 96。但 `in_main = 0` 中仍有 9,659 款达到 96 以上、459 款达到 10,000 以上，包含 Black Myth: Wukong、Elden Ring 等高关注作品，所以“未入选主表”不等于“低关注度”。同时 `in_main = 0` 的 SteamSpy 缺失率 13.3%，比 `in_main = 1` 的 1.0% 高得多，缺失本身也可能与作品关注度相关。
 
 ## 独立游戏、结构差异与高关注未入选案例
 
@@ -555,7 +555,7 @@ show_table(
 
 ## 为什么两张表不能直接拼接
 
-1. **行重复**：参照表中 `in_main = 1` 的 6,610 行与主表 6,610 款作品是同一批 AppID；直接纵向拼接会把同一作品放两遍，样本量从 6,614 虚增到 81,000 多行。
+1. **行重复**：参照表中 `in_main = 1` 的 6,610 行与主表 6,610 款作品是同一批 AppID；直接纵向拼接会把同一作品放两遍，样本量从 6,614 虚增到 80,947 行。
 2. **统计口径不同**：主表 `reviews` 来自主表抓取（Census），参照表 `spy_total` 来自 SteamSpy，两者虽然高度相关（`in_main = 1` 中原始相关 0.9972、log1p 相关 0.9921），但并非同一指标，不能混作同一个因变量。
 3. **缺失机制不同**：`in_main = 0` 的 SteamSpy 缺失率 13.3%，`in_main = 1` 仅 1.0%；直接拼接后缺失模式与 `in_main` 强相关，会使缺失处理引入选择偏差。
 4. **样本选择不同**：主表是 2015—2024 年较早的建模样本，`in_main = 0` 包含大量近年新作和高关注作品；直接比较会把年份、关注度和入选规则混在一起。
@@ -596,13 +596,20 @@ save_fig(p, "fig8_split.png", width = 8.2, height = 4.2)
 
 ## B、C 如何复现与读取
 
-冻结划分清单位于 `data/A_split.csv`，每行一个 AppID，含 `split`、`group4`、`fg_any_multi`、`fg_lang_ge10`、`release_year`、`genre_cluster`、`T_price_bin`、`reviews`、`positive_share`、`high_rating_90`。B、C 应：
+冻结划分清单位于 `data/A_split.csv`，每行一个 AppID，含 `split`、`group4`、`fg_any_multi`、`fg_lang_ge10`、`release_year`、`genre_cluster`、`T_price_bin`、`reviews`、`positive_share`、`high_rating_90`。B、C 应在一个**全新的 R 会话**中、以**仓库根目录**为工作目录执行：
 
 ```r
+source("code/A_utils.R", encoding = "UTF-8")
+df <- clean_main_data(load_main_data())
 split_tab <- readr::read_csv("data/A_split.csv", show_col_types = FALSE)
-df <- dplyr::left_join(df, split_tab, by = "appid")
-stopifnot(nrow(split_tab) == 6614, sum(split_tab$split == "train") == 5289)
+df <- dplyr::left_join(df, dplyr::select(split_tab, appid, split), by = "appid")
+stopifnot(
+  nrow(df) == 6614, !anyDuplicated(df$appid), !anyNA(df$split),
+  sum(df$split == "train") == 5289, sum(df$split == "test") == 1325
+)
 ```
+
+`data/A_split.csv` 有 11 列，其中除 `appid` 外有 9 个字段与主表同名（`group4`、`fg_any_multi`、`fg_lang_ge10`、`release_year`、`genre_cluster`、`T_price_bin`、`reviews`、`positive_share`、`high_rating_90`）。若整张 `split_tab` 左连接，会因同名字段产生 `.x`/`.y` 后缀；若用 `suffix = c("", ".frozen")` 则会多出 `.frozen` 列。必须先用 `dplyr::select(split_tab, appid, split)` 只保留 `appid` 与 `split` 再连接：连接后主表从 59 列变为 60 列，仅新增 `split`，不出现 `.x`/`.y` 或 `.frozen` 列，行数仍为 6,614。
 
 不要重新抽样、不要按行号切分；如需修改分层或比例，必须先升级冻结版本并通知所有成员。
 
