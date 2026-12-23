@@ -1,6 +1,6 @@
 ---
 title: "SteamLens｜高口碑游戏也会少人讨论吗？"
-subtitle: "成员 C · 口碑分布、分组比较与关注度分析"
+subtitle: "成员 C · 口碑探索、关注度分析与 Logistic 分类评价"
 output:
   html_document:
     theme: flatly
@@ -25,10 +25,12 @@ th {background:#e6f0f5} caption {color:#12675f; font-weight:bold}
 img {margin:10px auto} .tocify {font-size:14px} .subtitle {color:#08776e}
 </style>
 
-一款游戏拿到 90% 的好评，说明**已留下评测的玩家**大多认可它。至于有多少人参与讨论，还得看评测条数。这里用 2015—2024 年发行的 Steam 付费游戏，依次回答两个问题。
+一款游戏拿到 90% 的好评，说明**已留下评测的玩家**大多认可它。至于有多少人参与讨论，还得看评测条数。这里用 2015—2024 年发行的 Steam 付费游戏，依次回答四个问题。
 
 1. 一款典型游戏的好评率是多少？不同玩法、语言支持、类型和价格档的游戏有何差别？
 2. 好评率高的作品是否也有更多评测？有多少高口碑作品的评测量仍低于样本中位数？
+3. 给定游戏类型、发行年份和价格档，加入玩法、语言和平台等信息能否改善高口碑概率的估计？
+4. 如果用模型筛选高口碑游戏，能找出多少，又会误报多少？
 
 **阅读方式**　先读每节的问题，再看代码和图表，最后用段落里的数字核对自己的理解。右上方可批量折叠代码。课件页码按 PDF 文件从第 1 页开始计数。
 
@@ -143,7 +145,7 @@ show_tab(data.frame(分区 = c("训练集", "测试集", "合计"),
                     总数 = num(with_totals[, 3])), "按冻结清单核对行列合计")
 ```
 
-本篇用全体游戏描述历史现象。训练、测试归属原样保留，未重新抽样，也未拟合或挑选分类模型。以后模型比较、阈值选择和预处理参数估计都应在训练集内完成。这里的中位数只用来画图和描述样本。
+前两部分用全体游戏描述历史现象。训练、测试归属原样保留，未重新抽样，描述阶段不拟合或挑选分类模型。后续模型比较、阈值选择和预处理参数估计都应在训练集内完成。这里的中位数只用来画图和描述样本。
 
 > **先看结论**　在 `r num(n_high)` 款高口碑游戏中，有 `r num(sum(df$high_rating_90 == 1 & df$reviews < review_cut))` 款的评测量低于 `r num(review_cut, 1)` 条。下文会解释这个分界线怎么选，以及为什么这部分作品的占比不能直接解释成“被市场埋没的概率”。
 
@@ -473,13 +475,470 @@ show_tab(transmute(sens, 最低条数 = minimum, 游戏数 = num(n), 达标数 =
 
 门槛提高到 500 条时，固定线下只剩 500 至 `r ceiling(review_cut) - 1` 条这个狭窄区间，比例自然降到 `r pct(sens$fixed[3] / sens$high_n[3])`。不能把它解读成提高门槛就解决了低关注问题。若比较各自样本中的相对位置，三组的比例在 `r pct(min(sens$moving / sens$high_n))` 至 `r pct(max(sens$moving / sens$high_n))` 之间，秩相关在 `r num(min(sens$rho), 3)` 至 `r num(max(sens$rho), 3)` 之间。微弱正相关的方向较稳定，具体有多少款属于左上角则取决于样本和分界线。
 
+# Logistic 分类模型的建立
+
+## 预测对象和评价顺序
+
+上两节从已发生的评测结果出发。现在把问题换成开发者的视角。假设只知道一款游戏的类型、价格档、玩法、语言支持等信息，能否估计它的好评率最终达到 90% 的概率？本数据记录的是历史快照，因此严格地说，模型估计的是**具有相似特征的样本游戏在快照时达标的概率**。语言或试玩版可能在发售后改变，无法还原发行当天的配置。
+
+> **先分清三个数。** 一款游戏的好评率是 92%，实际标签就是 1。模型如果给出 0.30，表示估计它达到 90% 好评率的概率是 30%。是否把这款游戏列入候选，还要比较 0.30 和分类阈值。调整分类阈值不会改变 90% 的标签定义。
+
+对应 s10《广义线性回归》第 16、20–21、26 页。我们把选模型和选阈值分为两个步骤，防止混淆概率好坏与分类取舍。
+
+1. 保留 A 的固定划分。用训练集拟合四个事先约定的模型，检查系数和嵌套模型的差异。
+2. 只在训练集里做分层五折交叉验证。系统需要展示概率，优先选择折外 **Brier 分数最小**的模型。若完全相同，按从简到繁的顺序取第一个。
+3. 用入选模型的折外预测寻找 **F1 最大**的分类阈值，同时按课件计算约登指数作对照。两个目标都用于比较同一批候选阈值。
+4. 固定方案后，用全部训练样本拟合的模型在测试集报告表现。其余模型只作事先设定的对照，不根据测试结果重新选变量或阈值。
+
+前两部分已用全样本做描述性分析，留出集来自同一份历史数据。下面严格隔离拟合和调参步骤，但不能把这个测试集当作独立外部数据或未来年份的验证。
+
+## 从主表取出允许输入的八个字段
+
+对应 s9《回归分析》第 37–38 页的虚拟变量。下表先说明每一组字段为什么存在，再用明确的列名选取它们。这里尤其不能用 `high_rating_90 ~ .` 直接拟合原始主表，否则模型会读到好评率、评测总数甚至四象限分类。
+
+| 字段 | 如何编码 | 要控制或考察的差异 |
+|---|---|---|
+| `release_year` | 发行年份作因子 | 不同年份的市场环境和可累计评测的时间不同，不强制每年有相等变化 |
+| `genre_cluster`、`T_price_bin` | 类型和价格档作因子 | 不同品类有不同受众，不假定相邻价格档等距 |
+| `fg_lang_ge10`、`fg_any_multi` | 0/1，1 对应至少 10 种语言、有多人或合作玩法 | 对应本项目的两个核心问题 |
+| `T_has_demo`、`platform_mac`、`platform_linux` | 0/1，1 表示支持 | 看试玩版和平台信息能否补充区分能力 |
+
+`A_LEAKAGE_FIELDS` 是 A 列出的评测结果相关字段。`%in%` 检查候选列是否落入禁用名单。`df[行条件, 列名]` 从原表提取训练数据，`y` 是实际标签。因子水平由训练集确定，测试时遇到陌生水平会停止，不能悄悄假设一个已有类别。例如 2026 年不能直接套用 2024 年的系数。
+
+```{r c-training-input}
+features_c <- c("release_year", "genre_cluster", "T_price_bin", "fg_lang_ge10",
+                "fg_any_multi", "T_has_demo", "platform_mac", "platform_linux")
+stopifnot(!any(features_c %in% c(A_LEAKAGE_FIELDS, "appid", "split", "focus")),
+          all(complete.cases(df[features_c])))
+train <- df[df$split == "train", c("high_rating_90", features_c)]
+y <- train$high_rating_90
+factor_cols <- c("release_year", "genre_cluster", "T_price_bin")
+train[factor_cols] <- lapply(train[factor_cols], factor)
+stopifnot(nrow(train) == 5289, sum(y) == 1261, all(y %in% 0:1))
+show_tab(data.frame(
+  变量 = factor_cols,
+  水平数 = vapply(train[factor_cols], nlevels, integer(1)),
+  参考水平 = vapply(train[factor_cols], function(z) levels(z)[1], character(1))
+), "训练集因子编码（含截距，使用 R 默认的处理对比）")
+```
+
+以五类游戏为例，包含截距时只需要四个指示变量。四个都是 0 就表示参考类型 `action_arcade`，无需再加第五列。这样能避免指示变量之和恒为 1 而与截距重复。二元特征保留 0 和 1，比较方向统一为从 0 到 1。
+
+## 从 0/1 标签到概率，glm 在估计什么？
+
+对应 s10 第 8–16 页。普通线性回归直接输出一个数，可能小于 0 或大于 1。这里每行只有达标和未达标两种结果，可以视为一次伯努利试验。记给定特征后的达标概率为 p，特征的线性组合为 η。
+
+- **正向变换**　logit(p) = ln[p / (1 − p)] = η = β₀ + β₁x₁ + … + βₖxₖ。把有界概率转换成没有上下界的对数优势。
+- **还原概率**　p = 1 / [1 + exp(−η)]。R 中可以用 `plogis(η)`，也可以用 `predict(..., type = "response")`。若省略 `type`，默认得到的是 η。
+- **估计参数**　假设模型给某款游戏概率 p，观察到达标时它对似然贡献 p，未达标时贡献 1 − p。将各行贡献相乘，取对数后变为求和。`glm()` 通过迭代寻找让训练数据对数似然尽可能大的系数。
+
+用两条假想记录体会最后一步。第一款达标、第二款未达标。两种方案给出的概率方向相反，比较它们对同一组真实结果的解释能力。
+
+```{r c-likelihood-example}
+demo_y <- c(1, 0)
+log_lik_example <- function(p) {
+  sum(demo_y * log(p) + (1 - demo_y) * log(1 - p))
+}
+c(方向正确 = log_lik_example(c(.8, .2)), 方向相反 = log_lik_example(c(.2, .8)))
+```
+
+第一种方案的似然为 0.8 × 0.8 = 0.64，第二种为 0.2 × 0.2 = 0.04。取自然对数后前者仍然更大。这说明模型会因自信却错误的预测受到较大惩罚。这个两行例子只用于解释原理，不参与实际拟合。
+
+## 从简单基准逐步加入发行信息
+
+| 模型 | 新增内容 | 用它回答什么问题 |
+|---|---|---|
+| M0 | 只有截距 | 只知道训练集达标率，能做到什么程度？ |
+| M1 | 年份、类型、价格档 | 基础信息能否区分样本？ |
+| M2 | 语言、玩法、试玩、Mac 和 Linux 支持 | 发行信息合起来有没有额外贡献？ |
+| M3 | 语言 × 玩法 | 语言组的优势比是否随玩法变化？ |
+
+`~ 1` 表示只有截距。M0 对每款游戏都返回同一个训练集达标率，按 0.50 截断就等价于全猜多数类。这个概率基准也能用来比较概率误差。公式中的 `a * b` 展开为 `a + b + a:b`，因此 M3 保留 M2 的主效应，只多估计一个参数。
+
+```{r c-logistic-models}
+forms <- list(
+  M0 = high_rating_90 ~ 1,
+  M1 = high_rating_90 ~ release_year + genre_cluster + T_price_bin,
+  M2 = high_rating_90 ~ release_year + genre_cluster + T_price_bin +
+    fg_lang_ge10 + fg_any_multi + T_has_demo + platform_mac + platform_linux,
+  M3 = high_rating_90 ~ release_year + genre_cluster + T_price_bin +
+    fg_lang_ge10 * fg_any_multi + T_has_demo + platform_mac + platform_linux
+)
+fit_logit <- function(f, d) {
+  # 含有分类变量时明确使用处理对比，避免本机的全局设置改变参考组解释。
+  coding <- if (length(all.vars(f)) > 1) {
+    list(release_year = "contr.treatment", genre_cluster = "contr.treatment",
+         T_price_bin = "contr.treatment")
+  } else NULL
+  fit <- glm(f, data = d, family = binomial(link = "logit"),
+             na.action = na.fail, contrasts = coding)
+  stopifnot(fit$converged, !fit$boundary, all(is.finite(coef(fit))),
+            nobs(fit) == nrow(d), fit$rank == length(coef(fit)))
+  fit
+}
+fits <- lapply(forms, fit_logit, d = train)
+stopifnot(abs(plogis(coef(fits$M0)[1]) - mean(y)) < 1e-7)
+lr <- anova(fits$M0, fits$M1, fits$M2, fits$M3, test = "Chisq")
+```
+
+`lapply()` 对四条公式调用同一个拟合函数。`na.fail` 禁止自动删掉带缺失的行，保证比较基于相同观察。`converged` 检查迭代是否收敛，`boundary` 和有限系数检查帮助发现拟合异常，`rank` 与系数数目相等说明没有完全线性依赖。这些检查不能排除所有共线性或样本选择问题。M0 还要通过一个直观检验，截距还原的概率应当等于训练集达标率 **`r pct(mean(y))`**。
+
+## 增加参数值得吗？看似然比与 AIC
+
+对应 s10 第 5 页、s9 第 41 页和 s6 第 3–5 页。四个模型依次嵌套，即把新增系数设为 0 就能回到上一个模型。上一步的 `anova(..., test = "Chisq")` 对二项 Logistic 模型做似然比检验。
+
+- 原假设是本次增加的系数全部为 0，备择假设是至少一个不为 0。比较前后残差偏差的下降量，即 2 ×（复杂模型的对数似然 − 简单模型的对数似然）。在常规条件下用参数数目之差作自由度，近似参照卡方分布。本篇用 0.05 作探索性判断。
+- AIC = −2 × 对数似然 + 2 × 参数个数。增加参数通常能改善训练拟合，但要付出复杂度代价。同一响应和同一批样本下，AIC 较小者更有支持。它不等于测试误差。
+
+```{r c-likelihood-ratio}
+fmt_p <- function(p) ifelse(p < .001, "< 0.001", num(p, 4))
+lr_p <- lr[["Pr(>Chi)"]]
+show_tab(data.frame(
+  模型 = names(fits), 参数数 = sapply(fits, function(f) f$rank),
+  残差偏差 = num(lr[["Resid. Dev"]], 2),
+  新增自由度 = c("—", lr$Df[-1]), 偏差下降 = c("—", num(lr$Deviance[-1], 4)),
+  p值 = c("—", fmt_p(lr_p[-1])), AIC = num(sapply(fits, AIC), 2)
+), "每行与上一行比较，M0 没有前置模型")
+```
+
+M1 到 M2 的偏差下降 `r num(lr$Deviance[3], 2)`，联合检验 p 值 `r fmt_p(lr_p[3])`。新增五项合起来提供了信息，不能由此断言五项各自都显著。M2 到 M3 的 p 值是 **`r fmt_p(lr_p[4])`**，AIC 反而增加 `r num(AIC(fits$M3) - AIC(fits$M2), 2)`。目前没有足够证据说明语言支持的优势比因多人玩法而异。未拒绝原假设不等于证明两种玩法的效果完全相同。
+
+## 怎样看懂一行系数？
+
+按 s10 第 19 页，其他变量相同时，二元变量从 0 变为 1 对应的优势比 OR = exp(β)。优势是 p / (1 − p)。在 M2 中取出五个发行特征，先用估计值 ± 1.96 × 标准误构造近似 95% Wald 区间，再对两端取指数。`summary()` 系数表的 z 值等于系数除以标准误，p 值对应单个系数为 0 的双侧检验。
+
+```{r c-coefficients}
+terms_c <- c("fg_lang_ge10", "fg_any_multi", "T_has_demo", "platform_mac", "platform_linux")
+co <- coef(summary(fits$M2))[terms_c, , drop = FALSE]
+b <- co[, 1]
+se <- co[, 2]
+show_tab(data.frame(
+  特征 = c("至少 10 种语言", "多人或合作", "有试玩版", "支持 Mac", "支持 Linux"),
+  系数 = num(b, 3), 标准误 = num(se, 3), OR = num(exp(b), 3),
+  下限 = num(exp(b - 1.96 * se), 3), 上限 = num(exp(b + 1.96 * se), 3),
+  p值 = fmt_p(co[, 4])
+), "M2 的五项发行特征，区间为优势比的近似 95% 置信区间")
+p_example <- plogis(qlogis(.20) + b["fg_lang_ge10"])
+```
+
+例如 M2 的语言组 OR 为 `r num(exp(b[1]), 3)`。同样的年份、类型、价格档和其他输入下，多语言组的达标**优势**约为另一组的 `r num(exp(b[1]), 2)` 倍。假设某组起点概率为 20%，把这个系数加在对数优势上，换算后约为 `r pct(p_example)`，只相差 `r num(100 * (p_example - .20), 2)` 个百分点。起点不同，概率差也会变。这里的 20% 是演算起点，不能把这个例子当成某款游戏增加语言后的收益预测。
+
+在 M3 中，若用 L 表示语言组、M 表示多人玩法，非多人组的语言 OR 为 exp(βL)，多人组为 exp(βL + βLM)。交互项比较的是这两个 OR 的比值。前面四组柱状图直接比较达标比例差，两种比较尺度不同。
+
+```{r c-interaction-contrast}
+b3 <- coef(fits$M3)
+main_lang <- unname(b3["fg_lang_ge10"])
+interaction_b <- unname(b3["fg_lang_ge10:fg_any_multi"])
+show_tab(data.frame(
+  比较 = c("非多人组的语言 OR", "多人组的语言 OR", "两组 OR 的比值（多人除以非多人）"),
+  估计值 = num(exp(c(main_lang, main_lang + interaction_b, interaction_b)), 4)
+), "把交互系数还原成两类玩法下的语言优势比")
+```
+
+两组 OR 的比值为 `r num(exp(interaction_b), 4)`，估计值接近 1，与似然比检验的判断一致。这里仍是历史样本中的条件关联。这些系数检验用于探索，未针对多次比较做校正。
+
+# 模型优化与性能评价
+
+## 先确定怎样算分
+
+对应 s10 第 20–24 页。把达标游戏记为正类，预测概率大于或等于阈值就标记为正类。先用四个计数理解结果，下面才需要写函数。
+
+| 判定 | 实际达标 | 实际未达标 |
+|---|---|---|
+| 预测达标 | TP，正确识别 | FP，误报 |
+| 预测未达标 | FN，漏报 | TN，正确排除 |
+
+| 指标 | 计算 | 阅读时要问的问题 |
+|---|---|---|
+| 准确率 Accuracy | (TP + TN) / 总数 | 所有游戏中判断正确的有多少？ |
+| 精确率 Precision | TP / (TP + FP) | 选出的候选里多少真的达标？ |
+| 召回率 Recall | TP / (TP + FN) | 真正达标的游戏找到了多少？ |
+| 特异度 Specificity | TN / (TN + FP) | 真正未达标的游戏排除了多少？ |
+| F1 | 2TP / (2TP + FP + FN) | 精确率和召回率的调和平均表现怎样？ |
+
+若一个正类都没预测出来，精确率的分母为 0，表中记为“—”。真实正类仍然存在，按计数直接算 F1 得到 0。为了与概率模型的任务相匹配，再加入两个与分类阈值无关的指标。
+
+- **ROC-AUC** 衡量排序。随机抽一款达标和一款未达标游戏，正类得分更高计 1 分，并列计半分。按得分从小到大排名，正类秩和减去 1 + … + n₁，就得到这些配对的总分。用 `rank()` 的平均秩处理并列，再除以正负配对数。随机排序对应 0.5。
+- **Brier 分数** 是本项目对课件指标的补充。每款计算 (p − y)² 再取平均，越小越好。若模型报 0.8，实际达标贡献 0.04，未达标贡献 0.64。AUC 只看排序，Brier 还关心给出的概率偏离实际标签多远。
+
+```{r c-metrics}
+class_stats <- function(y, p, cut) {
+  pred <- p >= cut
+  tp <- sum(pred & y == 1)
+  fp <- sum(pred & y == 0)
+  fn <- sum(!pred & y == 1)
+  tn <- sum(!pred & y == 0)
+  data.frame(cut, tp, fp, fn, tn, acc = (tp + tn) / length(y),
+             precision = if (tp + fp > 0) tp / (tp + fp) else NA_real_,
+             recall = tp / (tp + fn), specificity = tn / (tn + fp),
+             f1 = 2 * tp / (2 * tp + fp + fn))
+}
+auc_rank <- function(y, p) {
+  n1 <- sum(y == 1)
+  n0 <- sum(y == 0)
+  stopifnot(n1 > 0, n0 > 0, length(y) == length(p), all(is.finite(p)))
+  (sum(rank(p)[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
+}
+# 三个可以直接验算的边界情形：完美排序、全部同分、完全倒序。
+toy <- c(0, 1)
+stopifnot(auc_rank(toy, c(.1, .9)) == 1,
+          auc_rank(toy, c(.4, .4)) == .5,
+          auc_rank(toy, c(.9, .1)) == 0)
+```
+
+## 分层五折交叉验证
+
+课件 s10 第 20 页要求分开训练和评价。这里在训练集内再做五折验证，避免根据测试集反复修改方案。以第 1 折为例，用其余 4 折估计系数，只预测第 1 折。轮换 5 次后，每款训练游戏都会得到一次来自**没有用它拟合**的模型的预测，称为折外预测（OOF）。
+
+按真实标签、玩法、语言的八种组合分层。每层把 1 至 5 循环写够该层的行数，再随机打乱折号。这样同一层在不同折的数量最多相差一款。设置种子只影响训练集内部的折号，`A_split.csv` 保持原样。四个模型共用同一组折号，避免模型差距混入不同分组的影响。
+
+```{r c-folds}
+set.seed(20261222)
+K <- 5L
+strata <- interaction(y, train$fg_any_multi, train$fg_lang_ge10, drop = TRUE)
+fold <- integer(nrow(train))
+for (idx in split(seq_along(y), strata)) {
+  fold[idx] <- sample(rep(seq_len(K), length.out = length(idx)))
+}
+stopifnot(all(fold %in% seq_len(K)), all(table(strata, fold) > 0))
+oof <- matrix(NA_real_, nrow(train), length(forms),
+              dimnames = list(NULL, names(forms)))
+for (k in seq_len(K)) {
+  held <- fold == k
+  for (m in names(forms)) {
+    model_k <- fit_logit(forms[[m]], train[!held, ])
+    oof[held, m] <- predict(model_k, newdata = train[held, features_c],
+                            type = "response")
+  }
+}
+stopifnot(all(is.finite(oof)), all(oof >= 0 & oof <= 1))
+counts <- table(fold, y)
+show_tab(data.frame(验证折 = seq_len(K), 未达标 = counts[, 1], 达标 = counts[, 2],
+                    合计 = rowSums(counts), 达标率 = pct(counts[, 2] / rowSums(counts))),
+         "每一行是当轮暂时留出的训练样本")
+```
+
+外层循环 `k` 决定哪批游戏暂时留出，内层循环 `m` 决定拟合哪条公式。`!held` 是当前轮的拟合行，`held` 是验证行。每轮把概率填回 `oof` 对应的行和列，最后检查没有空格、无穷值或越界概率。这里的模型只有预先指定的类别和二元变量，无需估计标准化参数或插补值。
+
+## 用折外概率比较四种模型
+
+Brier 直接汇总每款游戏的折外平方误差。AUC 则在每一折内配对后对五折取平均，避免跨折比较由不同模型给出的分数。例如 M0 在同一折给所有人相同分数，折内 AUC 必为 0.5，但不同折的截距略有不同。分类指标先统一用 0.50，便于把更换模型与调整阈值分开。
+
+```{r c-cv-summary}
+cv <- bind_rows(lapply(names(forms), function(m) {
+  p <- oof[, m]
+  fold_auc <- sapply(seq_len(K), function(k) auc_rank(y[fold == k], p[fold == k]))
+  data.frame(model = m, brier = mean((y - p)^2), auc = mean(fold_auc),
+             class_stats(y, p, .50))
+}))
+chosen <- cv$model[which.min(cv$brier)]
+final_model <- fits[[chosen]]
+fmt_precision <- function(z) ifelse(is.na(z), "—", pct(z))
+show_tab(transmute(cv, 模型 = model, Brier = num(brier, 6), 平均AUC = num(auc, 4),
+                   准确率 = pct(acc), 精确率 = fmt_precision(precision),
+                   召回率 = pct(recall), F1 = num(f1, 4)),
+         "仅训练集五折验证，分类阈值统一为 0.50")
+```
+
+按预先设定的规则选择 **`r chosen`**。M2 和 M3 的 Brier 只相差 `r num(abs(diff(cv$brier[3:4])), 7)`，不宜把这点差距说成确定的性能优势。M2 少一个交互参数，AIC 和似然比的结果也支持保留较简洁的形式。`fits` 存放的是全部训练集拟合的版本，`final_model` 直接取出对应项，不能把循环里最后一折的 `model_k` 拿去做最终预测。
+
+在默认阈值下，入选模型只找出 `r cv$tp[cv$model == chosen]` 款训练集中的高口碑游戏，召回率只有 `r pct(cv$recall[cv$model == chosen])`。许多游戏虽然相对得分较高，绝对概率却低于 0.50。接下来固定所有预测概率，只改分类线。
+
+## 选择阈值，权衡漏报与误报
+
+按照 s10 第 26 页，截断点由应用目标决定。本项目若用模型筛出值得进一步研究的候选，希望尽可能找到高口碑游戏，同时避免候选名单被误报淹没，因此先按 F1 最大选阈值。再看课件中的**约登指数 J = 召回率 + 特异度 − 1**，它对两类的识别率赋予同等权重。没有可靠的误报或漏报成本数据，不额外虚构经济损失。
+
+阈值只在 0.01 至 0.99 之间每隔 0.01 试一次。`which.max()` 取最高分的第一个位置，所以并列时选较小阈值以保留召回率。这里的“最优”只相对于这次分折、这组候选值和指定指标。
+
+```{r c-cutoffs}
+grid <- bind_rows(lapply((1:99) / 100, function(t) class_stats(y, oof[, chosen], t)))
+grid$youden <- grid$recall + grid$specificity - 1
+best_cut <- grid$cut[which.max(grid$f1)]
+youden_cut <- grid$cut[which.max(grid$youden)]
+cuts <- grid[match(c(.50, best_cut, youden_cut), grid$cut), ]
+show_tab(data.frame(
+  规则 = c("默认", "F1 最大", "约登指数最大"), 阈值 = num(cuts$cut, 2),
+  精确率 = fmt_precision(cuts$precision), 召回率 = pct(cuts$recall),
+  特异度 = pct(cuts$specificity), F1 = num(cuts$f1, 4), J = num(cuts$youden, 4)
+), "同一组折外概率，比较三种分类规则")
+```
+
+下图用横轴表示分类线，沿同一条竖线读三条曲线。只画 0.01 至 0.60 便于看清主区间，上表选点仍用了全部 99 个阈值。得分很高的候选较少，精确率容易在右端波动。
+
+```{r c-threshold-plot}
+paths <- bind_rows(
+  transmute(grid, cut, 指标 = "精确率", 值 = precision),
+  transmute(grid, cut, 指标 = "召回率", 值 = recall),
+  transmute(grid, cut, 指标 = "F1", 值 = f1)
+)
+p7 <- ggplot(filter(paths, cut <= .60), aes(cut, 值, colour = 指标)) +
+  geom_vline(xintercept = c(best_cut, .50), linetype = 2, colour = "#718497") +
+  geom_line(linewidth = 1.05, na.rm = TRUE) +
+  geom_point(data = filter(paths, cut == best_cut), size = 2.5) +
+  scale_colour_manual(values = c("精确率" = ink, "召回率" = teal, "F1" = orange)) +
+  scale_x_continuous(breaks = seq(0, .6, .1)) +
+  scale_y_continuous(labels = axis_pct, limits = c(0, 1)) +
+  labs(title = "降低分类阈值能找回更多高口碑游戏，也会增加误报",
+       subtitle = paste0(chosen, " 训练集折外预测  ·  左虚线为 F1 选点 ",
+                         num(best_cut, 2), "，右虚线为默认值 0.50"),
+       x = "分类阈值", y = "指标值", colour = NULL)
+save_plot(p7, "07_threshold_selection.png")
+```
+
+本轮 F1 和约登指数都选中 **`r num(best_cut, 2)`**。它低于训练集达标率，因此被列入候选甚至不一定意味着高于平均水平。在阈值 0.18 处，F1 为 `r num(grid$f1[grid$cut == .18], 4)`，与峰值 `r num(max(grid$f1), 4)` 十分接近。不要将小数点后两位当作自然分界。折外分数已参与选模与选点，最终表现以留出结果为准。
+
+## 固定方案后，在测试集上评价
+
+到这里已经确定公式和阈值。下面才取出 `test`，按训练集的水平编码。`vapply()` 要求每个模型返回与测试行数相同的概率向量，`p_test` 的每一列对应一个模型。先算全部模型的默认结果，再用入选模型的同一列概率计算调整后的结果。后续不使用这些结果重新挑选方案。
+
+```{r c-holdout}
+test <- df[df$split == "test", c("high_rating_90", features_c)]
+for (v in factor_cols) {
+  test[[v]] <- factor(test[[v]], levels = levels(train[[v]]))
+}
+truth <- test$high_rating_90
+stopifnot(!anyNA(test), nrow(test) == 1325, sum(truth) == 316)
+p_test <- vapply(fits, function(fit) {
+  predict(fit, newdata = test[features_c], type = "response")
+}, numeric(nrow(test)))
+stopifnot(all(is.finite(p_test)), all(p_test >= 0 & p_test <= 1))
+p_final <- p_test[, chosen]
+evaluate <- function(m, cut) {
+  p <- p_test[, m]
+  data.frame(model = m, class_stats(truth, p, cut),
+             auc = auc_rank(truth, p), brier = mean((truth - p)^2))
+}
+defaults <- bind_rows(lapply(names(forms), evaluate, cut = .50))
+optimized <- evaluate(chosen, best_cut)
+results <- bind_rows(defaults, optimized)
+before <- defaults[defaults$model == chosen, ]
+stopifnot(all(with(results, tp + fn == sum(truth) & tn + fp == sum(1 - truth))),
+          before$auc == optimized$auc, before$brier == optimized$brier)
+show_tab(transmute(results, 模型 = model, 阈值 = num(cut, 2),
+                   准确率 = pct(acc), 精确率 = fmt_precision(precision),
+                   召回率 = pct(recall), 特异度 = pct(specificity), F1 = num(f1, 4)),
+         "留出集分类表现，最后一行为按训练集确定的方案")
+show_tab(transmute(defaults, 模型 = model, AUC = num(auc, 6), Brier = num(brier, 6)),
+         "留出集概率表现，不随分类阈值变化")
+```
+
+M0 全猜未达标就能达到 `r pct(defaults$acc[1])` 的准确率，召回率却为 0。M1 也没有概率达到 0.50 的游戏，但 AUC 已高于 0.5，说明分数有一定的排序信息。与 M0 相比，`r chosen` 的 Brier 相对降低了 `r pct(1 - optimized$brier / defaults$brier[1])`。这个相对降幅描述的是平均平方误差，不能解释为达标概率提高了相应百分比。
+
+还可以反过来检查 F1。若把全部游戏报为达标，召回率是 100%，F1 也有 `r num(2 * sum(truth) / (length(truth) + sum(truth)), 4)`。调整后的 F1 为 `r num(optimized$f1, 4)`，超过这种简单做法的幅度有限。因此还要看实际减少了多少误报、漏掉了哪些正类。
+
+## 用混淆矩阵复算一次
+
+课件 s10 第 21、23 页。下图行是预测，列是真实，先看标题再读格子。深浅在两幅图中共用同一数量尺度。每个面板四个格子之和都应等于测试集大小。
+
+```{r c-matrix}
+matrix_data <- function(z) {
+  data.frame(rule = paste("阈值", num(z$cut, 2)),
+             actual = rep(c("实际达标", "实际未达标"), 2),
+             predicted = rep(c("预测达标", "预测未达标"), each = 2),
+             key = c("TP", "FP", "FN", "TN"),
+             n = c(z$tp, z$fp, z$fn, z$tn))
+}
+cells <- bind_rows(matrix_data(before), matrix_data(optimized))
+cells$rule <- factor(cells$rule, levels = unique(cells$rule))
+cells$actual <- factor(cells$actual, levels = c("实际达标", "实际未达标"))
+cells$predicted <- factor(cells$predicted, levels = c("预测未达标", "预测达标"))
+p8 <- ggplot(cells, aes(actual, predicted)) +
+  geom_tile(aes(fill = n), colour = "white", linewidth = 1.5) +
+  geom_text(aes(label = paste(key, num(n), sep = "   "),
+                colour = n > max(n) * .65), family = font, size = 5) +
+  scale_fill_gradient(low = "#EAF5F4", high = "#075C58", guide = "none") +
+  scale_colour_manual(values = c(ink, "white"), guide = "none") +
+  facet_wrap(~rule) +
+  labs(title = "同一模型、同一批游戏，改变判断规则会怎样？",
+       subtitle = paste0(chosen, " 测试集  ·  先看左列的识别与漏报，再看右列的误报与排除"),
+       x = NULL, y = NULL)
+save_plot(p8, "08_confusion_matrices.png", 3.8)
+```
+
+以右图为例，先固定真实达标这一列。`r optimized$tp` 款被找到，`r optimized$fn` 款被漏掉，召回率是 `r optimized$tp` / `r sum(truth)` = **`r pct(optimized$recall)`**。再固定预测达标这一行。进入名单的 `r optimized$tp + optimized$fp` 款中有 `r optimized$fp` 款误报，精确率是 **`r pct(optimized$precision)`**。
+
+与 0.50 相比，调低阈值多找回 `r optimized$tp - before$tp` 款达标作品，也多报错 `r optimized$fp - before$fp` 款。默认精确率虽为 `r pct(before$precision)`，分母却只有 `r before$tp + before$fp` 款。若只是从历史游戏中初筛可研究的案例，这个取舍可供讨论。若每个入选方案都要投入本地化预算，误报代价就很高，不能用这条分类线直接作投资决策。
+
+## 用 ROC 曲线检验排序能力
+
+按 s10 第 23–25 页，把阈值从高往低移动，横轴是假阳性率 FP / (FP + TN)，纵轴是真阳性率 TP / (TP + FN)。从没有任何正类预测的原点开始，每降低一步，就把刚够分的作品计入候选。**相同概率必须同时进入**，否则 AUC 会受文件行序影响。以下用累计计数绘图，再用相邻梯形面积之和核对之前的秩和算法。
+
+```{r c-roc}
+roc_points <- function(y, p) {
+  tab <- data.frame(y, p) |>
+    group_by(p) |>
+    summarise(pos = sum(y), neg = sum(1 - y), .groups = "drop") |>
+    arrange(desc(p))
+  data.frame(fpr = c(0, cumsum(tab$neg) / sum(tab$neg)),
+             tpr = c(0, cumsum(tab$pos) / sum(tab$pos)))
+}
+roc_data <- bind_rows(lapply(names(forms), function(m) {
+  r <- roc_points(truth, p_test[, m])
+  area <- sum(diff(r$fpr) * (head(r$tpr, -1) + tail(r$tpr, -1)) / 2)
+  stopifnot(abs(area - auc_rank(truth, p_test[, m])) < 1e-10)
+  data.frame(model = m, r)
+}))
+marks <- bind_rows(before, optimized)
+p9 <- ggplot(filter(roc_data, model %in% c("M1", chosen)),
+             aes(fpr, tpr, colour = model)) +
+  geom_abline(slope = 1, intercept = 0, colour = "#8396A1", linetype = 2) +
+  geom_path(linewidth = 1) +
+  geom_point(data = marks, aes(1 - specificity, recall), inherit.aes = FALSE,
+             size = 3, colour = orange) +
+  geom_text(data = marks, aes(1 - specificity, recall, label = num(cut, 2)),
+            inherit.aes = FALSE, nudge_x = c(.12, -.065), nudge_y = c(.004, .066),
+            colour = orange, family = font, size = 3.6) +
+  scale_x_continuous(labels = axis_pct, breaks = (0:5) / 5) +
+  scale_y_continuous(labels = axis_pct, breaks = (0:5) / 5) +
+  scale_colour_manual(values = c("#829DB8", teal),
+                      labels = paste0(c("M1", chosen), "   AUC ",
+                        num(defaults$auc[match(c("M1", chosen), defaults$model)], 4))) +
+  coord_equal() +
+  labs(title = "两个截断点落在同一条 ROC 曲线上",
+       subtitle = "测试集  ·  虚线为随机排序，橙点标记入选模型的两个分类阈值",
+       x = "假阳性率（误报率）", y = "真阳性率（召回率）", colour = NULL)
+save_plot(p9, "09_roc.png", 5.4)
+```
+
+入选模型的测试 AUC 为 **`r num(optimized$auc, 4)`**。按并列算半分的约定，在一正一负的配对中，模型将达标游戏排在前面的得分约为 `r pct(optimized$auc)`。这不表示有相同比例的游戏被正确分类。M3 的曲线与 M2 几乎重合，所以图上只画 M1 和入选模型，表中保留了全部数值。调整阈值只改变橙点的位置，不会改变整条曲线。
+
+## 给出的概率值得信任吗？
+
+最后补充概率校准检查。设想一组游戏都被模型估计为大约 30% 的达标概率，如果其中约三成真的达标，说明这组预测与实际比例接近。按每 10 个百分点分一档，不再用测试数据重新校正概率。每一档都报告样本数，防止把几个极端样本误读成稳定规律。
+
+```{r c-calibration}
+cal <- data.frame(p = p_final, actual = truth) |>
+  mutate(band = cut(p, breaks = (0:10) / 10, right = FALSE, include.lowest = TRUE)) |>
+  group_by(band) |>
+  summarise(n = n(), expected = mean(p), observed = mean(actual), .groups = "drop")
+stopifnot(sum(cal$n) == length(truth))
+show_tab(transmute(cal, 估计概率区间 = band, 游戏数 = n, 平均估计概率 = pct(expected),
+                   实际达标率 = pct(observed)), "只列非空区间，左端点计入该档")
+p10 <- ggplot(cal, aes(expected, observed)) +
+  geom_abline(slope = 1, intercept = 0, colour = "#829DB8", linetype = 2) +
+  geom_point(aes(size = n), colour = teal, alpha = .85) +
+  geom_text(aes(label = paste0("n=", n)), nudge_y = .055,
+            nudge_x = ifelse(cal$expected > .4 & cal$expected < .5, .085, 0), size = 3.4,
+            family = font, colour = ink) +
+  scale_size_continuous(range = c(2, 7), guide = "none") +
+  scale_x_continuous(labels = axis_pct, limits = c(0, .8), breaks = (0:4)/5) +
+  scale_y_continuous(labels = axis_pct, limits = c(0, .8), breaks = (0:4)/5) +
+  coord_equal() +
+  labs(title = "判断预测概率时，先看每个点有多少款游戏",
+       subtitle = "测试集  ·  点越大，样本越多。虚线上方表示实际达标率高于估计值",
+       x = "该档平均估计概率", y = "该档实际达标率")
+save_plot(p10, "10_probability_calibration.png", 5.4)
+```
+
+测试集平均预测概率为 `r pct(mean(p_final))`，实际达标比例为 `r pct(mean(truth))`。整体平均值接近，不能保证每个概率区间都准。尤其是估计概率达到 50% 的游戏仅有 `r sum(p_final >= .50)` 款，最高的非空档只有 `r tail(cal$n, 1)` 款。单个点偏离虚线可能只是样本太少，不能据此承诺某一款新游戏会得到相应反馈。
+
 # 结论与复现信息
 
 **对开发者有何启发？** 评测量与好评率需要分开看。遇到好评率高、讨论量较低的同类作品，可进一步核查发行时长、商店流量和本地化需求。现有数据不能识别曝光不足的原因，也不能保证某一发行调整会带来更多玩家。
 
-**后续要验证什么？** 同一玩法下，两类语言支持组的达标比例有差异。控制类型、价格和年份后是否仍存在差异，留给后续分类建模。本篇不使用评测结果预测自身。`reviews`、正负评数、好评率、对数评测量及四象限标签都不得进入后续预测变量。
+**分类模型能做什么？** 在当前冻结样本上，`r chosen` 比只用年份、类型和价格档的 M1 更能区分高口碑作品，但 AUC 仅为 `r num(optimized$auc, 4)`。语言支持与口碑的调整后关联为正，目前缺乏多人玩法改变该关联的统计证据。后续系统宜优先展示估计概率、同类样本和局限。若展示阈值 `r num(best_cut, 2)` 下的筛选结果，需注明这是供复查的候选名单，以及精确率只有 `r pct(optimized$precision)`。
 
-最后记录环境，便于队友复现。全篇使用冻结主表及划分清单，无随机抽样，不需另设随机种子。每次运行会更新 `figures/C/` 下的六张图，不写入 `data/`。
+最后记录环境，便于队友复现。A 的主表和训练测试清单不变。训练集内部五折划分的随机种子为 `20261222`。运行会更新 `figures/C/` 下的十张图，不写入 `data/`。
 
 ```{r versions}
 pkgs <- c("knitr", "rmarkdown", "readr", "dplyr", "ggplot2",
