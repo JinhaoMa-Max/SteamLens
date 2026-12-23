@@ -1,0 +1,489 @@
+---
+title: "SteamLens｜高口碑游戏也会少人讨论吗？"
+subtitle: "成员 C · 口碑分布、分组比较与关注度分析"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float:
+      collapsed: false
+    toc_depth: 2
+    number_sections: true
+    code_folding: show
+    self_contained: true
+    mathjax: null
+---
+
+<style>
+body {font-family: "Microsoft YaHei", "PingFang SC", sans-serif; line-height:1.82; color:#20384b}
+h1,h2,h3 {font-weight: bold; color:#16354c; line-height:1.4}
+h1.title {font-size:32px} h1 {font-size:26px;margin-top:42px} h2 {font-size:21px;margin-top:32px}
+blockquote {background:#edf8f6;border-left:4px solid #09867c; font-size:16px;padding:14px 18px}
+pre {font-size:13px; line-height:1.6; border:1px solid #dce5ed; background:#f5f8fb}
+table {font-variant-numeric:tabular-nums;font-size:14px}
+th {background:#e6f0f5} caption {color:#12675f; font-weight:bold}
+img {margin:10px auto} .tocify {font-size:14px} .subtitle {color:#08776e}
+</style>
+
+一款游戏拿到 90% 的好评，说明**已留下评测的玩家**大多认可它。至于有多少人参与讨论，还得看评测条数。这里用 2015—2024 年发行的 Steam 付费游戏，依次回答两个问题。
+
+1. 一款典型游戏的好评率是多少？不同玩法、语言支持、类型和价格档的游戏有何差别？
+2. 好评率高的作品是否也有更多评测？有多少高口碑作品的评测量仍低于样本中位数？
+
+**阅读方式**　先读每节的问题，再看代码和图表，最后用段落里的数字核对自己的理解。右上方可批量折叠代码。课件页码按 PDF 文件从第 1 页开始计数。
+
+# 复现环境与分析口径
+
+## 准备 R 环境
+
+在 RStudio 中打开 `code/C_classification.Rmd`，点 **Knit**。也可以在仓库根目录运行 `rmarkdown::render("code/C_classification.Rmd")`。需要 R 4.2 及以上、Pandoc（RStudio 自带）和下列包。没有安装时，在控制台执行一次即可。
+
+```{r install, eval=FALSE}
+install.packages(c("rmarkdown", "knitr", "readr", "dplyr", "ggplot2",
+                   "ragg", "systemfonts", "scales"))
+```
+
+Knit 通常从 `code/` 开始，而 A 的函数默认从仓库根目录读取 `data/`。下面先找根目录，用 `root.dir` 指定**后续代码块**的工作目录。本块加载函数时直接使用完整路径。Windows 如遇中文编码问题，只调整当前 R 会话的字符环境。
+
+```{r setup, message=FALSE}
+if (.Platform$OS.type == "windows" && !l10n_info()[["UTF-8"]]) {
+  Sys.setlocale("LC_CTYPE", "Chinese (Simplified)_China.utf8")
+}
+root <- normalizePath(if (file.exists("code/A_utils.R")) "." else "..",
+                      winslash = "/", mustWork = TRUE)
+knitr::opts_knit$set(root.dir = root)
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, comment = "#>",
+                      fig.align = "center", out.width = "100%")
+source(file.path(root, "code/A_utils.R"), encoding = "UTF-8")
+library(dplyr)
+library(ggplot2)
+```
+
+课件 s3《描述统计学与数据可视化》第 24–27、31、64–66 页把数据、图层、刻度与输出分开。这里先定义一套复用的工具。`pct()` 把 0 到 1 的比例显示为百分数，`num()` 负责千位分隔，计算过程仍用未舍入的数。`save_plot()` 保存 PNG 再将同一张图放进报告，便于系统和报告共用。图中中文需本机有相应字体。
+
+```{r display-tools}
+num <- function(x, d = 0) formatC(x, digits = d, format = "f", big.mark = ",")
+pct <- function(x) paste0(num(100 * x, 2), "%")
+show_tab <- function(x, title) {
+  knitr::kable(x, row.names = FALSE, caption = title, align = c("l", rep("r", ncol(x)-1)))
+}
+fonts <- c("Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "SimHei")
+available <- intersect(fonts, systemfonts::system_fonts()$family)
+font <- if (length(available)) available[1] else "sans"
+ink <- "#224560"
+teal <- "#007F76"
+orange <- "#BD4B18"
+axis_pct <- scales::label_percent(accuracy = 1)
+plot_style <- theme_minimal(base_size = 12, base_family = font) +
+  theme(plot.title = element_text(face = "bold", size = 16, colour = ink),
+        plot.subtitle = element_text(size = 11, colour = "#436174", margin = margin(b = 12)),
+        plot.title.position = "plot", panel.grid.minor = element_blank(),
+        panel.grid.major = element_line(colour = "#E1E9EE"),
+        strip.text = element_text(face = "bold", colour = ink),
+        axis.text = element_text(colour = ink), legend.position = "bottom",
+        plot.margin = margin(14, 18, 12, 14))
+dir.create(file.path(root, "figures/C"), recursive = TRUE, showWarnings = FALSE)
+save_plot <- function(p, filename, height = 4.5) {
+  path <- file.path(root, "figures/C", filename)
+  ggsave(path, p + plot_style, width = 9, height = height, dpi = 180,
+         device = ragg::agg_png, bg = "white")
+  knitr::include_graphics(path)
+}
+```
+
+## 接入 A 的冻结数据
+
+**为什么先做检查？** 一行应对应一款游戏。若两个表的 AppID 有重复，连接后某些游戏可能被计算多次。按行号拼表也不可靠，排序变化就会让训练集和测试集错位。参照表与主表存在重合，评测来源不同，本篇只使用主表。
+
+对应课件 s4《数据预处理》第 3、5–7、15 页。`load_main_data()` 读取主表并生成分组与对数评测量。`clean_main_data()` 按 A 的规则核对、排序并清洗。先验证两表的主键唯一且集合相同，再只接入 `split`，避免重名列被改成 `.x` 和 `.y`。`stopifnot()` 中任何条件为假都会停止渲染，避免错误悄悄传到图表。
+
+```{r frozen-input}
+raw_games <- load_main_data()
+partition <- a_read_csv("data/A_split.csv")
+stopifnot(A_FREEZE_VERSION == "v1.0-20261222",
+          !anyNA(raw_games$appid), !anyNA(partition$appid),
+          !anyDuplicated(raw_games$appid), !anyDuplicated(partition$appid),
+          setequal(raw_games$appid, partition$appid))
+games <- clean_main_data(raw_games)
+df <- left_join(games, select(partition, appid, split), by = "appid")
+stopifnot(nrow(df) == 6614L, nrow(df) == nrow(raw_games),
+          all(df$split %in% c("train", "test")),
+          sum(df$split == "train") == 5289L, sum(df$split == "test") == 1325L)
+```
+
+每款游戏的好评率等于好评数除以评测量。标签 `high_rating_90` 只取 0 或 1，**恰好 90% 也算达标**。CSV 小数有舍入，所以用容差核对比例，再用整数好评数与总数交叉相乘核对边界。`complete.cases()` 只检查本篇所需字段，避免因为无关列缺失而删掉有效游戏。
+
+```{r validate}
+used <- c("reviews", "total_positive", "total_negative", "positive_share",
+          "high_rating_90", "fg_any_multi", "fg_lang_ge10", "fg_lang_count",
+          "genre_cluster", "T_price_bin", "T_has_demo", "group4", "release_year")
+stopifnot(all(complete.cases(df[used])),
+          all(df$reviews >= A_MIN_REVIEWS),
+          all(df$reviews == df$total_positive + df$total_negative),
+          all(abs(df$positive_share - df$total_positive / df$reviews) < 1e-6),
+          all(df$high_rating_90 == (10 * df$total_positive >= 9 * df$reviews)),
+          all(df$fg_lang_ge10 == (df$fg_lang_count >= 10)))
+N <- nrow(df)
+n_high <- sum(df$high_rating_90)
+rating_cut <- 0.90
+review_cut <- median(df$reviews)
+show_tab(data.frame(项目 = c("冻结版本", "游戏数", "本篇字段缺失行", "最低评测量"),
+                    结果 = c(A_FREEZE_VERSION, num(N), sum(!complete.cases(df[used])),
+                             num(min(df$reviews)))), "读入检查")
+```
+
+用课件 s4 第 26–29 页的列联表复查分层。`table()` 把第一项放在行、第二项放在列。`addmargins()` 补上合计，这样既能看划分数量，也能核对每类游戏的数量。此处只做交接校验，不计算测试集上的模型性能。
+
+```{r split-audit}
+split_counts <- with(df, table(factor(split, levels = c("train", "test")),
+                               factor(high_rating_90, levels = 0:1)))
+with_totals <- addmargins(split_counts)
+show_tab(data.frame(分区 = c("训练集", "测试集", "合计"),
+                    未达标 = num(with_totals[, 1]), 达标 = num(with_totals[, 2]),
+                    总数 = num(with_totals[, 3])), "按冻结清单核对行列合计")
+```
+
+本篇用全体游戏描述历史现象。训练、测试归属原样保留，未重新抽样，也未拟合或挑选分类模型。以后模型比较、阈值选择和预处理参数估计都应在训练集内完成。这里的中位数只用来画图和描述样本。
+
+> **先看结论**　在 `r num(n_high)` 款高口碑游戏中，有 `r num(sum(df$high_rating_90 == 1 & df$reviews < review_cut))` 款的评测量低于 `r num(review_cut, 1)` 条。下文会解释这个分界线怎么选，以及为什么这部分作品的占比不能直接解释成“被市场埋没的概率”。
+
+# 口碑数据探索与可视化
+
+## 一款典型游戏的好评率是多少？
+
+对应课件 s3 第 3–8 页。先看位置，再看分散程度。把每款游戏当作一个观察单位，每款的好评率记为 `x`。均值让每款游戏权重相同，中位数将排好序的游戏一分为二。第 25 和第 75 百分位围成中间一半游戏的范围，两者相减是四分位距（IQR）。标准差衡量各款游戏相对均值的离散程度。
+
+```{r summary}
+x <- df$positive_share
+q <- quantile(x, c(0, .05, .25, .50, .75, .95, 1), names = FALSE)
+pooled <- sum(df$total_positive) / sum(df$reviews)
+show_tab(data.frame(
+  位置 = c("最小值", "第 5 百分位", "下四分位数", "中位数",
+           "上四分位数", "第 95 百分位", "最大值"),
+  好评率 = pct(q)), "按游戏计算的好评率分位数")
+```
+
+中间一半游戏的好评率从 **`r pct(q[3])` 到 `r pct(q[5])`**，相差 `r num(100 * IQR(x), 2)` 个百分点。平均好评率为 `r pct(mean(x))`，低于中位数 `r pct(median(x))`，标准差为 `r num(100 * sd(x), 2)` 个百分点。少数很低的观察值会明显拉低均值。
+
+**换个分母试试。** 如果把所有好评数加总，再除以所有评测数，结果是 **`r pct(pooled)`**。它回答“随机抽一条评测，有多大比例为好评”。一款有一万条评测的游戏在此口径下拥有一百条评测游戏的 100 倍权重。我们关心开发者的一款作品，所以后续按游戏等权。
+
+## 看分布形状与异常值
+
+课件 s3 第 39、41、50 页和 s4 第 10–12 页。直方图将连续好评率按 **2 个百分点**分箱。条高是该区间的密度，面积才代表占比。`after_stat(density)` 让柱子和核密度曲线使用同一单位。密度曲线帮助观察大致形状，带宽会影响平滑程度，实际达标数直接用标签统计。
+
+```{r distribution}
+flagged <- boxplot.stats(x)$out
+p1 <- ggplot(df, aes(x = positive_share)) +
+  geom_histogram(aes(y = after_stat(density)), binwidth = .02, boundary = 0,
+                 fill = "#A0D9D2", colour = "white", linewidth = .25) +
+  geom_density(bounds = c(0, 1), colour = ink, linewidth = 1) +
+  geom_vline(xintercept = rating_cut, colour = orange, linetype = 2) +
+  annotate("text", x = .89, y = Inf, hjust = 1, vjust = 1.4, family = font,
+           label = "90% 达标线", colour = orange, size = 3.7) +
+  scale_x_continuous(labels = axis_pct, breaks = seq(0, 1, .1), limits = c(0, 1)) +
+  labs(title = "好评率集中在较高区间，低分一侧拖出长尾",
+       subtitle = "每款游戏等权  ·  浅色柱为直方图，深色线为核密度估计",
+       x = "单款游戏好评率", y = "概率密度")
+save_plot(p1, "01_rating_distribution.png")
+```
+
+图的低分端延伸得更远，评价分布并不对称。按箱线图规则，胡须延伸至距上下铰链不超过 1.5 倍箱长的最远观测，外侧有 `r num(length(flagged))` 个候选离群点。`boxplot.stats()` 用铰链计算箱长，与 `quantile()` 的默认四分位数可能略有差别。这些游戏通过了分子、分母核验，低好评率本身也是研究对象，因此全部保留。
+
+## 有多少游戏达到高口碑标准？
+
+课件 s4 第 26–29 页的 `table()` 统计每一类的频数，`prop.table()` 再除以总数。这里要区分“某款游戏有多少评测给了好评”和“多少款游戏达到 90% 好评率”。下面一张图的分母是游戏数。
+
+```{r class-balance}
+labels_y <- c("未达 90%", "达到 90%")
+freq <- table(factor(df$high_rating_90, levels = 0:1, labels = labels_y))
+classes <- data.frame(label = factor(names(freq), levels = rev(labels_y)),
+                      n = as.vector(freq), rate = as.vector(prop.table(freq)))
+p2 <- ggplot(classes, aes(x = rate, y = label, fill = label)) +
+  geom_col(width = .55) +
+  geom_text(aes(label = paste0(num(n), " 款 · ", pct(rate))), hjust = -.06,
+            colour = ink, family = font, size = 4) +
+  scale_fill_manual(values = c(teal, "#92ACBD"), guide = "none") +
+  scale_x_continuous(labels = axis_pct, limits = c(0, 1.04), breaks = (0:4)/4,
+                     expand = expansion(mult = 0)) +
+  labs(title = "约四款游戏中有一款达到 90% 好评率",
+       subtitle = paste0("以 ", num(N), " 款游戏为分母，临界值计入达标组"),
+       x = "占全部游戏的比例", y = NULL)
+save_plot(p2, "02_high_rating_share.png", 3.2)
+```
+
+`r num(n_high)` 款达标，占 `r pct(n_high/N)`。未达标组包含大量好评率接近 90% 的作品，不宜统称为“差评游戏”。如果在全样本上把每款都猜成未达标，就会猜对 `r pct(1 - n_high/N)`，却找不到任何达标游戏。这是类别比例带来的结果，后续评价模型还要看高口碑组的召回率等指标。
+
+## 相同玩法下，多语言组的口碑怎样？
+
+这里沿用 A 和 B 的定义。`fg_any_multi` 将带有多人或合作标签的游戏归为多人组，`fg_lang_ge10` 表示商店列出的语言数至少为 10。这个分界点方便统一比较，不能据此断定支持第 10 种语言会带来跃升。
+
+课件 s4 第 31–34 页用 `aggregate()` 按组汇总。这里用 `group_by()` 和 `summarise()` 同时算多项统计量。0/1 标签求和得到达标数，取平均值就等于组内达标比例。`.groups = "drop"` 让后续计算恢复到整张表。
+
+```{r four-groups}
+df <- df |>
+  mutate(play = factor(fg_any_multi, levels = 0:1, labels = c("非多人", "多人")),
+         lang = factor(fg_lang_ge10, levels = 0:1, labels = c("少于 10 种", "至少 10 种")))
+groups <- df |>
+  group_by(play, lang) |>
+  summarise(n = n(), high = sum(high_rating_90),
+            rate = mean(high_rating_90), med = median(positive_share),
+            .groups = "drop")
+stopifnot(sum(groups$n) == N, sum(groups$high) == n_high)
+show_tab(transmute(groups, 玩法 = play, 语言 = lang, 游戏数 = num(n),
+                   达标款数 = num(high), 达标比例 = pct(rate), 好评率中位数 = pct(med)),
+         "同一行内，达标款数除以游戏数得到达标比例")
+```
+
+按课件 s3 第 53–58 页采用并排柱状图。每一对柱子内只改变语言分组，纵轴从 0 开始。`position_dodge()` 让标签和柱子左右对齐。用“至少 10 种组比例减去少于 10 种组比例”计算**百分点差**。
+
+```{r grouped-bars}
+gaps <- groups |>
+  group_by(play) |>
+  summarise(pp = 100 * (rate[lang == "至少 10 种"] - rate[lang == "少于 10 种"]))
+dodge <- position_dodge(width = .74)
+p3 <- ggplot(groups, aes(play, rate, fill = lang)) +
+  geom_col(position = dodge, width = .65) +
+  geom_text(aes(label = pct(rate)), position = dodge, vjust = -.5,
+            family = font, colour = ink, size = 4) +
+  scale_fill_manual(values = c("#6485A2", teal)) +
+  scale_y_continuous(labels = axis_pct, limits = c(0, .36),
+                     expand = expansion(mult = c(0, .01))) +
+  labs(title = "两类玩法中，多语言组的高口碑占比都较高",
+       subtitle = "比较各组内的达标比例，避免组别大小直接左右柱高",
+       x = NULL, y = "好评率达到 90% 的游戏占比", fill = "语言支持")
+save_plot(p3, "03_language_play.png")
+```
+
+非多人组相差 **`r num(gaps$pp[1], 2)` 个百分点**，多人组相差 **`r num(gaps$pp[2], 2)` 个百分点**。两个差距只相差约 `r num(abs(diff(gaps$pp)), 2)` 个百分点。这里比较的是未经调整的比例差，尚未控制类型、年份或价格，也没有检验 Logistic 模型的交互项。多语言版本可能在作品走红后才补上，先后关系未知。
+
+**用原始计数验算。** 多人组的差值是 (137 / 576 − 220 / 1,209) × 100 ≈ 5.59 个百分点。若直接拿图上已四舍五入的 23.78% 减 18.20%，会得到 5.58 个百分点。为了避免累积舍入误差，代码先用原始比例相减，最后才格式化。
+
+## 游戏类型、价格档与试玩版是否也有差异？
+
+同一个 90% 门槛会把 89.9% 和 90.0% 分到不同组。为了保留连续信息，先画箱线图看分布，再看每组达到门槛的比例。按照课件 s3 第 5、33、38 页，把类型与价格档分面，横轴统一用好评率。`T_price_bin` 使用主表的美元价格档，无法据此还原首发定价。
+
+```{r other-features}
+genre_names <- c(action_arcade = "动作街机", casual_puzzle = "休闲解谜",
+                 other = "其他", rpg_adventure = "角色扮演与冒险",
+                 strategy_sim = "策略模拟")
+price_names <- c("0_under_5" = "低于 5", "1_5_to_10" = "5 至 10",
+                 "2_10_to_20" = "10 至 20", "3_20_to_30" = "20 至 30",
+                 "4_30_plus" = "30 及以上")
+# 每次仅提取一种分组方式，保留其原始名称与显示顺序的对应关系。
+by_genre <- transmute(df, dimension = "游戏类型",
+                      category = genre_names[genre_cluster], positive_share, high_rating_90)
+by_price <- transmute(df, dimension = "价格档（美元）",
+                      category = price_names[T_price_bin], positive_share, high_rating_90)
+facets <- bind_rows(by_genre, by_price)
+facets$category <- factor(facets$category, levels = rev(c(genre_names, price_names)))
+stopifnot(!anyNA(facets$category))
+p4 <- ggplot(facets, aes(positive_share, category)) +
+  geom_vline(xintercept = rating_cut, colour = orange, linetype = 2) +
+  geom_boxplot(fill = "#98D6CF", colour = ink, width = .55,
+               outlier.alpha = .28, outlier.size = .9) +
+  facet_wrap(~dimension, scales = "free_y", ncol = 1) +
+  scale_x_continuous(labels = axis_pct, limits = c(0, 1)) +
+  labs(title = "先看整组分布，再看有多少游戏跨过门槛",
+       subtitle = "箱内深线为中位数，橙色虚线为 90%  ·  同一批游戏分别按两种特征分组",
+       x = "单款游戏好评率", y = NULL)
+save_plot(p4, "04_genre_price.png", 6)
+```
+
+图里各组箱体有不少重叠。`facets` 专供分面展示，每款游戏在两个面板各出现一次，不能把它当作两倍样本。下表再添一组试玩版比较，每个维度内部单独求比例。
+
+```{r features-table}
+by_demo <- transmute(df, dimension = "试玩版",
+                     category = ifelse(T_has_demo == 1, "提供", "未提供"),
+                     positive_share, high_rating_90)
+features <- bind_rows(facets, by_demo) |>
+  group_by(dimension, category) |>
+  summarise(n = n(), med = median(positive_share), rate = mean(high_rating_90),
+            .groups = "drop") |>
+  arrange(dimension, desc(rate))
+show_tab(transmute(features, 维度 = dimension, 组别 = category, 游戏数 = num(n),
+                   好评率中位数 = pct(med), 达标比例 = pct(rate)),
+         "每个维度内按达标比例从高到低排列")
+get_rate <- function(label) pct(features$rate[features$category == label])
+```
+
+休闲解谜组的达标比例为 `r get_rate("休闲解谜")`，策略模拟组为 `r get_rate("策略模拟")`。提供试玩版的游戏有 `r get_rate("提供")` 达标，未提供组为 `r get_rate("未提供")`。价格档的达标比例没有随价格一直上升。组内样本量和作品构成都不同，尤其要避免把不同类型的差异归功于单一发行选择。
+
+# 关注度与口碑的关系
+
+## 先画散点图，为什么要换横轴？
+
+课件 s8《相关分析》第 3–9 页建议先辨认数据类型和散点形状。横轴为每款游戏累计收到的评测数，纵轴为该游戏的好评率。评测量是讨论规模的近似指标，无法直接测量商店曝光、销量或玩家总数。
+
+评测量均值为 `r num(mean(df$reviews), 1)` 条，中位数只有 `r num(review_cut, 1)` 条，最大值为 `r num(max(df$reviews))` 条。少数热门作品把原始横轴拉得很长。`log1p(x)` 计算自然对数 ln(1 + x)，保留大小顺序，同时压缩特别大的数值。用同一批点对照两种尺度，不丢掉任何热门作品。
+
+```{r scatter-scales}
+scales_df <- bind_rows(
+  transmute(df, scale = "原始评测量（万条）", amount = reviews / 10000, positive_share),
+  transmute(df, scale = "自然对数 ln(1 + 评测量)", amount = log1p_reviews, positive_share)
+)
+p5 <- ggplot(scales_df, aes(amount, positive_share)) +
+  geom_point(colour = teal, alpha = .20, size = .9) +
+  facet_wrap(~scale, scales = "free_x") +
+  scale_y_continuous(labels = axis_pct, limits = c(0, 1)) +
+  labs(title = "对数横轴让密集在左侧的游戏分散开来",
+       subtitle = "每个点代表一款游戏，重叠越多颜色越深  ·  两幅图纵轴相同",
+       x = "评测量（单位见各面板）", y = "好评率")
+save_plot(p5, "05_review_scales.png")
+```
+
+原始尺度上大量游戏挤在最左边。变换之后能看到，评测量较少时好评率分布更宽，评测量较多时仍有好评率一般的作品。用一条直线不足以概括所有差异，因而先看排序是否一起上升。
+
+## 用 Spearman 和 Pearson 回答不同的问题
+
+对应课件 s8 第 8–14、16–18 页和 s6《假设检验》第 3–5 页。
+
+- **主分析用 Spearman 秩相关。** 将两个变量分别换成名次，再计算名次的 Pearson 相关。它问“评测量排名靠前的作品，口碑排名是否通常也靠前”。评测量长尾明显，好评率又被限制在 0 到 1 之间，按秩分析可减少极端数值大小的影响。
+- **补充用 Pearson 线性相关。** 它衡量两列数值沿直线共同变化的程度。原始和对数尺度各算一次，可观察极端值和变换对结果的影响。计算系数本身不要求正态，常规检验和区间的精确性则依赖更强的分布假设。
+
+主要检验取显著性水平 α = 0.05。原假设为总体 Spearman 秩相关等于 0，备择假设为不等于 0，故采用双侧检验。很多游戏的评测数相同，R 对并列名次取平均秩。`exact = FALSE` 用大样本近似求 p 值。下面另用 `rank()` 手工核对一次，并验证严格递增的对数变换不会改变秩相关。
+
+**可以手算的例子。** 假设三款游戏的评测量依次为 100、300、900 条，好评率依次为 80%、95%、90%。两列的秩分别是 (1, 2, 3) 和 (1, 3, 2)。它们都减去各自的平均秩 2，得到 (−1, 0, 1) 与 (−1, 1, 0)。对应项乘积相加为 1，两组离差平方和都为 2，因此相关系数是 1 / √(2 × 2) = 0.5。把 900 换成 9,000，最后一款的名次仍是第 3，秩相关仍为 0.5。下面将同一思路用到真实样本。
+
+```{r correlation}
+spearman <- cor.test(df$reviews, x, method = "spearman",
+                     alternative = "two.sided", exact = FALSE)
+pearson_raw <- cor(df$reviews, x, method = "pearson")
+pearson_log <- cor.test(df$log1p_reviews, x, method = "pearson")
+rho <- unname(spearman$estimate)
+stopifnot(abs(rho - cor(rank(df$reviews), rank(x))) < 1e-10,
+          abs(rho - cor(df$log1p_reviews, x, method = "spearman")) < 1e-10)
+show_tab(data.frame(
+  方法 = c("Spearman · 主分析", "Pearson · 原始尺度", "Pearson · 对数尺度"),
+  横轴 = c("评测量的秩", "评测量", "ln(1 + 评测量)"),
+  相关系数 = num(c(rho, pearson_raw, pearson_log$estimate), 4)),
+  "好评率与评测量的相关性")
+```
+
+**怎样读检验结果？** Spearman 的 S 统计量为 `r num(spearman$statistic)`，双侧 p 值 `r if (spearman$p.value < .001) "小于 0.001" else num(spearman$p.value, 3)`。假设零秩相关成立且游戏之间近似独立，p 值衡量出现当前或更极端统计量的概率。这里 p 小于 0.05，因此在这一近似检验下拒绝原假设。但系数只有 **`r num(rho, 4)`**，按 s8 第 12 页的参考刻度属于微弱正相关。样本量大时，很弱的关联也可能有很小的 p 值。系数不能换算成“评测量提升了多少百分比”。
+
+原始 Pearson 系数是 `r num(pearson_raw, 4)`，取对数后为 `r num(pearson_log$estimate, 4)`，后者常规近似 95% 置信区间为 [`r num(pearson_log$conf.int[1], 4)`, `r num(pearson_log$conf.int[2], 4)`]。两个尺度的结果不同，说明线性相关对尺度敏感。对数 Pearson 与秩相关数值接近，只能作为方向上的相互印证。
+
+**推断边界。** 评测量同时是好评率的分母，分母小的时候比例更容易波动。同一发行商的作品也可能共享受众，观测未必独立。主表还漏掉了很多低评测量游戏。p 值和区间仅作探索性参考，无法据此推断全部 Steam 游戏的规律或因果方向。
+
+## 四象限里，哪些高口碑游戏讨论较少？
+
+前面的四组按**发行特征**分，现在按**两个结果**分。用样本中位数划分相对关注度，理由是中位数不容易被极少数爆款拉高。低于中位数为较低，等于或高于为较高。好评率沿用 90% 门槛。两条线都只供描述，不能作为游戏成败的判据。
+
+课件 s3 第 35、46–50 页讲散点与参考线，s4 第 26–29 页讲列联表。先在原始条数上分组，作图时再将横轴和竖线都换到对数尺度。`table()` 交叉计数，`margin = 1` 表示固定行后在行内求比例。
+
+```{r quadrants}
+df <- df |>
+  mutate(attention = factor(reviews >= review_cut, levels = c(FALSE, TRUE),
+                            labels = c("较低关注", "较高关注")),
+         rating = factor(high_rating_90, levels = c(1, 0), labels = c("高口碑", "未达标")),
+         focus = high_rating_90 == 1 & reviews < review_cut)
+quad <- with(df, table(rating, attention))
+within_rating <- prop.table(quad, margin = 1)
+hidden_n <- unname(quad["高口碑", "较低关注"])
+hidden_rate <- unname(within_rating["高口碑", "较低关注"])
+stopifnot(sum(quad) == N, sum(df$focus) == hidden_n, sum(quad["高口碑", ]) == n_high)
+show_tab(data.frame(口碑 = rownames(quad), 较低关注 = num(quad[, 1]),
+                    较高关注 = num(quad[, 2]), 合计 = num(rowSums(quad)),
+                    较低关注占本行 = pct(within_rating[, 1])),
+         "口碑和关注度的交叉分布（单位为款）")
+```
+
+```{r quadrant-figure}
+ticks <- c(100, 300, 1000, 3000, 10000, 30000, 100000, 300000, 1000000)
+p6 <- ggplot(df, aes(log1p_reviews, positive_share)) +
+  geom_point(data = subset(df, !focus), colour = "#426F91", alpha = .24, size = 1) +
+  geom_point(data = subset(df, focus), colour = orange, alpha = .55, size = 1.25) +
+  geom_vline(xintercept = log1p(review_cut), linetype = 2, colour = ink) +
+  geom_hline(yintercept = rating_cut, linetype = 2, colour = ink) +
+  scale_x_continuous(breaks = log1p(ticks), labels = num(ticks)) +
+  scale_y_continuous(breaks = (0:10)/10, labels = axis_pct, limits = c(0, 1)) +
+  labs(title = paste0("左上角的 ", num(hidden_n), " 款游戏好评率达标，评测量却低于中位数"),
+       subtitle = paste0("橙色为重点观察组  ·  分界线为 ", num(review_cut, 1),
+                         " 条评测和 90% 好评率"),
+       x = "累计评测量（对数间距，刻度为原始条数）", y = "好评率")
+save_plot(p6, "06_attention_rating.png", 5.4)
+```
+
+**同一块橙色区域，换个分母就换了问题。**
+
+- 从高口碑游戏中挑一款，它也在较低关注组的比例为 **`r num(hidden_n)` / `r num(n_high)` = `r pct(hidden_rate)`**。
+- 从较低关注游戏中挑一款，它达到高口碑标准的比例为 **`r num(hidden_n)` / `r num(sum(quad[, 1]))` = `r pct(hidden_n / sum(quad[, 1]))`**。
+- 从全部样本中挑一款，它同时满足两个条件的比例是 **`r pct(hidden_n / N)`**。
+
+因此，高口碑游戏整体上更多地落在较高关注组，但仍有约三分之一落在较低关注组。这个现象与前面的微弱正相关并不矛盾。
+
+## 同样是高口碑，两侧作品有何不同？
+
+把观察范围暂时限定在好评率达标组，再比较竖线两侧的发行特征。下表里的百分数都以本行游戏数为分母。此时研究的是“高口碑游戏中有哪些特征”，和前面“有这些特征的游戏中多少达到高口碑”方向相反。
+
+```{r compare-high}
+profiles <- df |>
+  filter(high_rating_90 == 1) |>
+  group_by(attention) |>
+  summarise(n = n(), languages = mean(fg_lang_ge10), multi = mean(fg_any_multi),
+            demo = mean(T_has_demo), year = median(release_year), .groups = "drop")
+show_tab(transmute(profiles, 关注组 = attention, 游戏数 = num(n),
+                   至少十种语言 = pct(languages), 多人玩法 = pct(multi),
+                   有试玩版 = pct(demo), 发行年份中位数 = year),
+         "仅在高口碑游戏内部比较发行特征")
+```
+
+较低关注组支持至少 10 种语言的比例为 `r pct(profiles$languages[1])`，较高关注组为 `r pct(profiles$languages[2])`。两组相差 `r num(100 * diff(profiles$languages), 2)` 个百分点。试玩版的差异方向却相反。游戏类型、发行时间和团队资源都可能同时影响语言投入与评测量。只看高口碑子样本也会改变组别构成，不能据此建议所有团队直接增加语言数量。
+
+**如何选案例？** 从左上角中挑选有至少 300 条评测、好评率接近 100% 的两款作品，按 AppID 固定，便于复查。选择它们是为演示如何从评测数读出好评率和象限位置，不能拿两个极端案例代表整组。`stopifnot()` 确认它们确实仍符合筛选条件。
+
+```{r two-examples}
+cases <- df |>
+  filter(appid %in% c(992740, 904750)) |>
+  arrange(desc(positive_share))
+stopifnot(nrow(cases) == 2, all(cases$focus), all(cases$reviews >= 300))
+show_tab(transmute(cases, 作品 = name, 年份 = release_year, 美元价格档 = price_names[T_price_bin],
+                   好评数 = total_positive,
+                   评测数 = reviews, 好评率 = pct(positive_share),
+                   语种数 = fg_lang_count, 试玩版 = ifelse(T_has_demo == 1, "有", "无")),
+         "同属非多人角色扮演与冒险类的两款样本游戏")
+```
+
+以 `r cases$name[1]` 为例，`r cases$total_positive[1]` 条好评除以 `r cases$reviews[1]` 条评测，得到 `r pct(cases$positive_share[1])`。它位于横线以上、竖线左侧。另一款 `r cases$name[2]` 的评测量更少，两款作品的试玩版情况不同。仅凭这些字段无法判断推广预算、曝光量或玩家没有购买的原因。
+
+## 改变最低评测量，结论还成立吗？
+
+如果把一条好评改为差评，总数保持 100 时好评率下降 1 个百分点，总数为 10,000 时只下降 0.01 个百分点。提高最低评测数能减少小分母引起的波动，也会系统性地排除讨论较少的游戏。这里按 s4 第 3 页的子集筛选方法做对照，保留 A 的原始数据和划分。
+
+比较两种定义。**固定线**始终用全样本中位数，问题是“仍有多少达标游戏低于原来的线”。**移动线**按子样本重新算中位数，问题是“在剩下的游戏里，达标作品落在相对低关注一侧的比例是多少”。两列都只用各行达标数作分母。
+
+```{r sensitivity}
+check_min <- function(lower) {
+  z <- subset(df, reviews >= lower)
+  high <- z$high_rating_90 == 1
+  middle <- median(z$reviews)
+  data.frame(minimum = lower, n = nrow(z), high_n = sum(high), mid = middle,
+             fixed = sum(high & z$reviews < review_cut),
+             moving = sum(high & z$reviews < middle),
+             rho = cor(z$reviews, z$positive_share, method = "spearman"))
+}
+# 分别执行三次同一个函数，再纵向合并成三行表。
+sens <- bind_rows(lapply(c(A_MIN_REVIEWS, 200, 500), check_min))
+stopifnot(sens$fixed[1] == hidden_n, sens$moving[1] == hidden_n)
+show_tab(transmute(sens, 最低条数 = minimum, 游戏数 = num(n), 达标数 = num(high_n),
+                   新中位数 = num(mid, 1), 固定线下占比 = pct(fixed / high_n),
+                   移动线下占比 = pct(moving / high_n), 秩相关 = num(rho, 4)),
+         "固定线与移动线下的高口碑低关注现象")
+```
+
+门槛提高到 500 条时，固定线下只剩 500 至 `r ceiling(review_cut) - 1` 条这个狭窄区间，比例自然降到 `r pct(sens$fixed[3] / sens$high_n[3])`。不能把它解读成提高门槛就解决了低关注问题。若比较各自样本中的相对位置，三组的比例在 `r pct(min(sens$moving / sens$high_n))` 至 `r pct(max(sens$moving / sens$high_n))` 之间，秩相关在 `r num(min(sens$rho), 3)` 至 `r num(max(sens$rho), 3)` 之间。微弱正相关的方向较稳定，具体有多少款属于左上角则取决于样本和分界线。
+
+# 结论与复现信息
+
+**对开发者有何启发？** 评测量与好评率需要分开看。遇到好评率高、讨论量较低的同类作品，可进一步核查发行时长、商店流量和本地化需求。现有数据不能识别曝光不足的原因，也不能保证某一发行调整会带来更多玩家。
+
+**后续要验证什么？** 同一玩法下，两类语言支持组的达标比例有差异。控制类型、价格和年份后是否仍存在差异，留给后续分类建模。本篇不使用评测结果预测自身。`reviews`、正负评数、好评率、对数评测量及四象限标签都不得进入后续预测变量。
+
+最后记录环境，便于队友复现。全篇使用冻结主表及划分清单，无随机抽样，不需另设随机种子。每次运行会更新 `figures/C/` 下的六张图，不写入 `data/`。
+
+```{r versions}
+pkgs <- c("knitr", "rmarkdown", "readr", "dplyr", "ggplot2",
+          "ragg", "systemfonts", "scales")
+print(R.version.string)
+print(vapply(pkgs, function(p) as.character(packageVersion(p)), character(1)))
+```
