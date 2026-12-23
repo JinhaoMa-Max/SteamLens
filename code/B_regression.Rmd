@@ -1,0 +1,425 @@
+---
+title: "SteamLens 成员 B：统计推断与关注度回归分析"
+subtitle: "多语言支持与多人玩法的交互效应检验（基于冻结版本 v1.0-20261222）"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    df_print: paged
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = FALSE,
+  fig.align = "center", out.width = "100%",
+  comment = "#>"
+)
+
+repo_root <- normalizePath(
+  if (file.exists("code/A_utils.R")) "." else "..",
+  winslash = "/", mustWork = TRUE
+)
+knitr::opts_knit$set(root.dir = repo_root)
+
+source(file.path(repo_root, "code/B_utils.R"), encoding = "UTF-8")
+source(file.path(repo_root, "code/B_predict.R"), encoding = "UTF-8")
+
+library(readr)
+library(dplyr)
+library(ggplot2)
+library(scales)
+library(patchwork)
+library(car)
+library(lmtest)
+library(sandwich)
+library(knitr)
+
+cjk_font <- detect_cjk_font()
+theme_set(
+  theme_minimal(base_size = 11, base_family = cjk_font) +
+    theme(
+      plot.title = element_text(face = "bold", size = 12, hjust = 0),
+      plot.subtitle = element_text(colour = "grey35", size = 9.5, hjust = 0),
+      panel.grid.minor = element_blank(),
+      legend.position = "bottom"
+    )
+)
+
+show_tbl <- function(x, caption = NULL, digits = 3, row.names = FALSE) {
+  knitr::kable(
+    x, caption = caption, digits = digits, row.names = row.names,
+    format.args = list(big.mark = ",")
+  )
+}
+
+include_b_fig <- function(name) {
+  p <- file.path(repo_root, "figures/B", name)
+  if (!file.exists(p)) stop("找不到图表文件：", p, "。请先运行 Rscript code/B_train.R。")
+  knitr::include_graphics(p, rel_path = FALSE)
+}
+
+fmt_p <- function(p) {
+  ifelse(is.na(p), "—",
+         ifelse(p < 0.001, format(p, scientific = TRUE, digits = 3), sprintf("%.4f", p)))
+}
+```
+
+# 摘要与研究问题
+
+本报告是 **SteamLens 成员 B（统计推断与关注度回归）** 的完整分析与建模交付，严格基于成员 A 冻结的数据版本 `r B_EXPECTED_FREEZE`（随机种子 `20261222`）及统一训练/测试划分（训练集 5,289 款、测试集 1,325 款）。
+
+我们围绕核心研究问题展开：
+
+> **支持至少 10 种语言的游戏，通常是否拥有更多累计评测？这种差距在多人/合作游戏中是否比在非多人游戏中更明显？**
+
+形式化统计假设如下（显著性水平 $\alpha = 0.05$，因变量为 `log1p(reviews)`）：
+
+- **$H_1$（语言主效应）**：$H_{1,0}:\ \mu_{\ge 10} = \mu_{<10}$；$H_{1,1}:\ \mu_{\ge 10} \ne \mu_{<10}$。
+- **$H_2$（玩法主效应）**：$H_{2,0}:\ \mu_{\text{multi}} = \mu_{\text{nonmulti}}$；$H_{2,1}:\ \mu_{\text{multi}} \ne \mu_{\text{nonmulti}}$。
+- **$H_3$（核心交互效应）**：$H_{3,0}:\ \beta_{\text{lang}\times\text{multi}} = 0$（两种玩法下的多语言差距相等）；$H_{3,1}:\ \beta_{\text{lang}\times\text{multi}} \ne 0$（重点检验是否 $> 0$，即多人游戏中的多语言差距更大）。
+
+> **解释边界提醒**：累计评测量是 Steam 关注度的近似指标，不等同于首周销量或真实曝光；商店语言信息可能在游戏走红后追加更新。因此本文所有系数与预测区间均解读为**历史条件下的统计关联**，而非增加语言后的因果增幅承诺。
+
+---
+
+# 冻结数据读取与口径核对
+
+严格遵循仓库 Issue #2 的统一读取规范：**仅从 `data/A_split.csv` 选取 `appid` 与 `split` 两列做左连接**，避免主表同名字段产生 `.x`、`.y` 或 `.frozen` 重复列，并核对分层样本量与 `data/A_split_summary.csv` 完全一致。
+
+```{r load-data}
+df <- load_frozen_data_b(repo_root)
+train_df <- df[df$split == "train", , drop = FALSE]
+test_df <- df[df$split == "test", , drop = FALSE]
+
+# 校验结果摘要
+data.frame(
+  项目 = c("全样本行数", "训练集行数 (80%)", "测试集行数 (20%)",
+           "总列数（无 .x/.y/.frozen）", "多人/合作占比 (%)", "≥10 种语言占比 (%)"),
+  取值 = c(
+    nrow(df),
+    nrow(train_df),
+    nrow(test_df),
+    ncol(df),
+    round(100 * mean(df$fg_any_multi == 1), 2),
+    round(100 * mean(df$fg_lang_ge10 == 1), 2)
+  ),
+  stringsAsFactors = FALSE
+) |> show_tbl(caption = "表 1：冻结数据与划分核对摘要", digits = 2)
+```
+
+同时检查 **数据泄漏字段排除规则**：`total_positive`、`total_negative`、`reviews`、`positive_share`、`high_rating_90` 及派生目标 `log1p_reviews` 均不会出现在任何回归公式右侧（`assert_no_leakage()` 在每次拟合前强制断言）。
+
+---
+
+# 四组描述统计与交互作用图
+
+按主口径玩法 `fg_any_multi`（含 Multi-player 或 Co-op 任一标签）与主口径语言 `fg_lang_ge10`（商店语言数 ≥ 10 种）将样本分为四组，分别计算全样本与训练集统计量及未控变量的差中差（DID）：
+
+$$\text{DID} = \bigl(\bar{y}_{\text{多人},\ge 10} - \bar{y}_{\text{多人},<10}\bigr) - \bigl(\bar{y}_{\text{非多人},\ge 10} - \bar{y}_{\text{非多人},<10}\bigr)$$
+
+```{r group4-stats}
+g4_all <- summarize_group4(df, "全样本 (n=6,614)")
+g4_train <- summarize_group4(train_df, "训练集 (n=5,289)")
+g4_contrasts <- dplyr::bind_rows(attr(g4_all, "contrasts"), attr(g4_train, "contrasts"))
+
+g4_train |>
+  dplyr::select(group4_label, n, mean_log1p, sd_log1p, ci_low_log1p, ci_high_log1p,
+                median_reviews, mean_reviews) |>
+  show_tbl(
+    caption = "表 2：训练集四组评测量与 log1p(reviews) 描述统计",
+    digits = 3
+  )
+
+g4_contrasts |>
+  show_tbl(
+    caption = "表 3：四组未控制其他变量时的语言差值与差中差（DID）",
+    digits = 3
+  )
+```
+
+```{r fig1-group4, echo=FALSE, fig.cap="图 1：训练集四组 log1p(评测量) 分布与交互作用图"}
+include_b_fig("fig1_group4_interaction.png")
+```
+
+**核心观察**：在训练集 `r format(nrow(train_df), big.mark = ",")` 款游戏中，四组样本量高度不平衡（非多人 `<10` 语占绝对多数）。在未控制其他变量时：
+
+- 非多人游戏：`≥10` 语平均 `log1p(reviews)` 比 `<10` 语高 **`r sprintf("%.3f", g4_contrasts$diff_nonmulti[2])`**（约 `r sprintf("%.2f", g4_contrasts$ratio_nonmulti[2])` 倍）；
+- 多人/合作游戏：`≥10` 语平均 `log1p(reviews)` 比 `<10` 语高 **`r sprintf("%.3f", g4_contrasts$diff_multi[2])`**（约 `r sprintf("%.2f", g4_contrasts$ratio_multi[2])` 倍）；
+- 两者差值（交互差中差）为 **`r sprintf("%+.3f", g4_contrasts$interaction_did[2])`**（图 1B 两条折线明显不平行，多人折线更陡峭）。
+
+---
+
+# 双因素方差分析（Two-way ANOVA）与前提检验
+
+由于四组样本量相差超过 6 倍（属于**严重不平衡设计**），常规 Type I 顺序平方和（`aov()`）会依赖因子输入顺序；因此本文以 **Type II**（主效应）和 **Type III（sum-to-zero `contr.sum` 对比）** 为主，并保留 Type I 作对照，同时报告效应量 $\eta^2$ 与偏 $\eta^2$。
+
+```{r two-way-anova}
+anova_train <- run_two_way_anova(train_df, "训练集 (n=5,289)")
+
+dplyr::bind_rows(anova_train$type1, anova_train$type2, anova_train$type3) |>
+  dplyr::mutate(p_value = fmt_p(p_value)) |>
+  show_tbl(caption = "表 4：训练集双因素方差分析结果（Type I / II / III 对照与效应量）", digits = 3)
+
+anova_train$assumptions |>
+  dplyr::mutate(value = ifelse(grepl("p 值", check), fmt_p(value), sprintf("%.4f", value))) |>
+  show_tbl(caption = "表 5：方差分析前提检验与非参数对照", digits = 4)
+```
+
+```{r fig2-anova, echo=FALSE, fig.cap="图 2：双因素 ANOVA 残差 Q-Q 图与各组离散程度对比"}
+include_b_fig("fig2_anova_checks.png")
+```
+
+**前提检验与异方差处理依据**：
+
+1. **方差齐性未满足**：Brown-Forsythe 版 Levene 检验显著拒绝方差齐性（`p = `r fmt_p(anova_train$assumptions$value[anova_train$assumptions$check == "Levene 检验 p 值"])``），最大组与最小组标准差比约 **`r sprintf("%.2f", anova_train$assumptions$value[anova_train$assumptions$check == "最大/最小组标准差比"])`**（`多人·≥10语` 离散度最大，因为该组同时容纳小众合作作品与超级爆款）。
+2. **正态性偏离说明**：大样本下 Shapiro-Wilk 对微小偏离极度敏感，残差右尾偏厚（偏度 **`r sprintf("%.2f", anova_train$assumptions$value[anova_train$assumptions$check == "残差偏度 (Skewness)"])`**，超额峰度 **`r sprintf("%.2f", anova_train$assumptions$value[anova_train$assumptions$check == "残差超额峰度 (Excess Kurtosis)"])`**）。依据大样本中心极限定理，均值差估计仍渐近正态，但必须使用**不假设方差齐性的推断方法**复核。
+
+为此，下面给出 **Welch 双样本 t 检验**（不假设方差齐性）与 **Bootstrap 2,000 次重抽样交互差值置信区间**：
+
+```{r anova-robust}
+anova_train$welch_subgroups |>
+  dplyr::mutate(p_value = fmt_p(p_value)) |>
+  show_tbl(caption = "表 6：异方差稳健对照 —— 两种玩法下语言组的 Welch t 检验", digits = 3)
+
+anova_train$bootstrap_did |>
+  show_tbl(caption = "表 7：交互差中差（DID）的非参数 Bootstrap 95% 置信区间（2,000 次）", digits = 3)
+```
+
+可以看到，即便完全放弃方差齐性假设，Welch 检验与 Bootstrap 95% CI（`[`r sprintf("%.3f", anova_train$bootstrap_did$boot_ci_low)`, `r sprintf("%.3f", anova_train$bootstrap_did$boot_ci_high)`]`）仍一致支持交互差值显著大于 0。
+
+---
+
+# 多元线性回归：控制混杂与分步建模
+
+未控变量时观察到的差距可能混杂了发行年份、价格档、游戏类型、是否支持简体中文、是否有 Demo 以及跨平台支持等因素。我们在**训练集（n = 5,289）**上按递进顺序拟合 5 个模型，并在**留出测试集（n = 1,325）**及 **10 折交叉验证**上评估泛化误差：
+
+- **M0（控制变量基准）**：`year_f + price_f + genre_f`
+- **M1（加主效应）**：`M0 + fg_lang_ge10 + fg_any_multi`
+- **M2（加交互项）**：`M1 + fg_lang_ge10:fg_any_multi`
+- **M3（推荐主模型）**：`M2 + T_has_demo + platform_mac + platform_linux + fg_zh_cn + month_f`（全部特征无缺失，完整使用 5,289 / 1,325 样本，便于 D 端直接对接）
+- **M4（扩展对照）**：在 M3 基础上再加入 `fg_indie`、`fg_early_access`（各缺 7 款）、`fg_online_coop`、`fg_online_pvp`、`num_genres`、`fg_audio_count`（完整案例子集：train 5,283 / test 1,324）
+
+```{r fit-models}
+models_out <- fit_b_models(train_df, test_df)
+primary_fit <- models_out$primary_fit
+m3_row <- models_out$comparison[models_out$comparison$model_id == "M3_full", ]
+m4_row <- models_out$comparison[models_out$comparison$model_id == "M4_extended", ]
+
+models_out$comparison |>
+  dplyr::select(model_label, n_train, k_params, train_adj_r2, aic, bic,
+                cv10_rmse_log, test_r2_log, test_rmse_log, test_mae_log, test_medae_raw) |>
+  show_tbl(caption = "表 8：M0–M4 模型拟合与留出测试集表现对比", digits = 3)
+
+models_out$nested_f |>
+  dplyr::mutate(p_value = fmt_p(p_value)) |>
+  show_tbl(caption = "表 9：嵌套模型 F 检验（M0 → M1 → M2 → M3）", digits = 2)
+
+models_out$m4_vs_m3 |>
+  dplyr::mutate(p_value = fmt_p(p_value)) |>
+  show_tbl(caption = "表 10：完整案例子集上 M4 相对 M3 的增量 F 检验", digits = 2)
+```
+
+```{r fig3-models, echo=FALSE, fig.cap="图 3：M0–M4 解释力（R²）与预测误差（RMSE）对比"}
+include_b_fig("fig3_model_comparison.png")
+```
+
+**为什么选 M3 作为交付主模型？**
+
+1. 加入语言与玩法主效应（M1 vs M0）后，测试集 $R^2$ 明显跃升、RMSE 显著下降（`F` 检验极显著）。
+2. 加入交互项（M2 vs M1）进一步改善拟合（嵌套 `p = `r fmt_p(models_out$nested_f$p_value[3])``，AIC 与 BIC 均下降）。
+3. 加入无缺失发行与平台特征（M3 vs M2）使 10 折 CV RMSE 与测试集 RMSE 继续下降，且 **100% 覆盖主表样本、与 A 冻结的表单接口直接兼容**。
+4. 扩展模型 M4（`test R² = `r sprintf("%.3f", m4_row$test_r2_log)``）虽然在统计上有小幅提升，但依赖存在缺失值的 `fg_indie`/`fg_early_access` 及高细粒度标签，且多出 6 个参数使表单交互更复杂，因此将其保留为**对照分析**，主交付模型定为 **M3**。
+
+## 误差尺度与对数还原说明
+
+回归目标为 `log1p(reviews)`，测试集上 M3 的 **RMSE = `r sprintf("%.3f", m3_row$test_rmse_log)`**、**MAE = `r sprintf("%.3f", m3_row$test_mae_log)`**、**MedAE = `r sprintf("%.3f", m3_row$test_medae_log)`**（对应约 `r sprintf("%.2f", exp(m3_row$test_medae_log))` 倍的典型相对偏差）。需要特别说明两种还原到原始评测量的方式：
+
+```{r retransform}
+sm_factor <- mean(exp(stats::residuals(primary_fit)))
+test_pred_log <- as.numeric(stats::predict(primary_fit, newdata = test_df))
+test_pred_med <- pmax(0, expm1(test_pred_log))
+test_pred_smear <- pmax(0, sm_factor * exp(test_pred_log) - 1)
+
+data.frame(
+  还原方式 = c("直接还原 expm1(y_hat)（条件中位数近似）", "Duan Smearing 修正（条件均值近似）"),
+  修正系数 = c(1.0, sm_factor),
+  测试集预测均值 = c(mean(test_pred_med), mean(test_pred_smear)),
+  测试集真实均值 = c(mean(test_df$reviews), mean(test_df$reviews)),
+  测试集预测中位数 = c(median(test_pred_med), median(test_pred_smear)),
+  测试集真实中位数 = c(median(test_df$reviews), median(test_df$reviews)),
+  测试集MedAE_条 = c(median(abs(test_df$reviews - test_pred_med)),
+                     median(abs(test_df$reviews - test_pred_smear))),
+  stringsAsFactors = FALSE
+) |> show_tbl(caption = "表 11：log1p 预测值还原至原始评测条数的两种方式对比", digits = 1)
+```
+
+因为 Steam 评测量极其右偏，直接 `expm1(y_hat)` 更接近**同类典型水平（中位数）**，不会受少数百万评爆款扭曲；而 Duan Smearing 修正乘以 `r sprintf("%.2f", sm_factor)` 会大幅拉高个体展示值。因此给 D 端展示主数值默认用 **`reviews_median_hat = expm1(log1p_reviews_hat)`**，并同时返回原生 `log1p` 估计值及均值参考字段。
+
+---
+
+# 回归诊断（主模型 M3）
+
+```{r diagnostics}
+diag_out <- run_diagnostics(primary_fit, train_df)
+
+diag_out$summary |>
+  dplyr::mutate(value = ifelse(grepl("p 值", check), fmt_p(value), sprintf("%.4f", value))) |>
+  show_tbl(caption = "表 12：主模型 M3 回归诊断指标汇总", digits = 4)
+
+diag_out$vif |>
+  show_tbl(caption = "表 13：各预测变量广义方差膨胀因子（GVIF，car::vif type='predictor'）", digits = 3)
+
+diag_out$top_influence |>
+  dplyr::select(appid, name, release_year, genre_cluster, fg_any_multi, fg_lang_ge10,
+                reviews, rstudent, hat, cooks_d) |>
+  show_tbl(caption = "表 14：Cook's D 影响最大的前 10 款游戏", digits = 4)
+```
+
+```{r fig4-diag, echo=FALSE, fig.cap="图 4：主模型 M3 四合一诊断图"}
+include_b_fig("fig4_diagnostics.png")
+```
+
+**诊断结论与处理方式**：
+
+- **异方差显著存在**：Breusch-Pagan (Koenker) 检验 `p = `r fmt_p(diag_out$bp_koenker$p.value)``。因此**正文与预测接口全部采用 HC3 异方差稳健标准误**计算 t 值、p 值和 95% 置信区间（OLS 默认标准误可能低估不确定性）。
+- **无多重共线性问题**：所有预测变量的 $\text{GVIF}^{1/(2\cdot\text{Df})}$ 均在 **`r sprintf("%.2f", min(diag_out$vif$gvif_adj))`–`r sprintf("%.2f", max(diag_out$vif$gvif_adj))`** 之间，远低于常用警戒值 2（对应 VIF < 4）。
+- **高影响点可解释、无支配单点**：虽然有 `r sum(diag_out$diag_data$cooks_d > diag_out$cook_thresh)` 款游戏超过宽松阈值 $4/n$，但 **Cook's D 最大仅 `r sprintf("%.4f", max(diag_out$diag_data$cooks_d))`**（没有任何样本超过 0.5 或 1）。前几名均为知名度极高的头部爆款（如 Among Us、Baldur's Gate 3、Raft、HELLDIVERS™ 2）或极低评的高配置新游，将在下一节专门做剔除复核。
+
+---
+
+# 核心系数、简单斜率与置信区间
+
+```{r coefs-and-slopes}
+primary_coefs <- extract_coef_table(primary_fit, "HC3")
+primary_coefs |>
+  dplyr::mutate(p_ols = fmt_p(p_ols), p_hc3 = fmt_p(p_hc3)) |>
+  show_tbl(caption = "表 15：主模型 M3 全部系数估计（OLS vs HC3 稳健标准误）", digits = 3)
+
+models_out$simple_slopes |>
+  dplyr::mutate(p_ols = fmt_p(p_ols), p_hc3 = fmt_p(p_hc3)) |>
+  dplyr::select(model, contrast, est_log1p, ci_low_hc3, ci_high_hc3, p_hc3, pct_diff_hat) |>
+  show_tbl(caption = "表 16：两种玩法下的语言效应（简单斜率）与交互项（HC3 95% CI）", digits = 3)
+```
+
+```{r fig5-slopes, echo=FALSE, fig.cap="图 5：语言支持简单斜率与交互项森林图（M2 / M3 / M4，HC3 95% CI）"}
+include_b_fig("fig5_simple_slopes.png")
+```
+
+```{r echo=FALSE}
+m3_sl <- models_out$simple_slopes[models_out$simple_slopes$model == "M3 完整主模型", ]
+sl_nm <- m3_sl[grepl("^非多人", m3_sl$contrast), ]
+sl_mu <- m3_sl[grepl("^多人", m3_sl$contrast), ]
+sl_int <- m3_sl[grepl("^交互项", m3_sl$contrast), ]
+```
+
+**核心结论（基于主模型 M3 + HC3 稳健标准误）**：
+
+- **非多人游戏**：支持 ≥10 种语言组相对 <10 种语言组的 `log1p(reviews)` 估计差为 **`r sprintf("%+.3f", sl_nm$est_log1p)`**（95% CI `[`r sprintf("%.3f", sl_nm$ci_low_hc3)`, `r sprintf("%.3f", sl_nm$ci_high_hc3)`]`，`p = `r fmt_p(sl_nm$p_hc3)``），折算典型水平差异约 **`r sprintf("%+.1f%%", sl_nm$pct_diff_hat)`**。
+- **多人/合作游戏**：同一差异扩大为 **`r sprintf("%+.3f", sl_mu$est_log1p)`**（95% CI `[`r sprintf("%.3f", sl_mu$ci_low_hc3)`, `r sprintf("%.3f", sl_mu$ci_high_hc3)`]`，`p = `r fmt_p(sl_mu$p_hc3)``），折算典型水平差异约 **`r sprintf("%+.1f%%", sl_mu$pct_diff_hat)`**。
+- **交互项（两者之差）**：**`r sprintf("%+.3f", sl_int$est_log1p)`**（95% CI `[`r sprintf("%.3f", sl_int$ci_low_hc3)`, `r sprintf("%.3f", sl_int$ci_high_hc3)`]`，`p = `r fmt_p(sl_int$p_hc3)``），对应多出约 **`r sprintf("%+.1f%%", sl_int$pct_diff_hat)`** 的相对倍率差异。
+
+在全样本控制变量下，**有充分统计证据支持 $H_1$、$H_2$ 与 $H_3$**；但**下一节的稳健性复核揭示了一个非常关键的边界条件**。
+
+---
+
+# 稳健性复核：极端爆款、口径替换与时间子样本
+
+```{r robustness}
+robust_out <- run_robustness_checks(train_df, primary_fit)
+robust_out$table |>
+  dplyr::mutate(int_p_hc3 = fmt_p(int_p_hc3)) |>
+  dplyr::select(scenario, n, adj_r2, nonmulti_est, multi_est, int_est,
+                int_ci_low_hc3, int_ci_high_hc3, int_p_hc3) |>
+  show_tbl(caption = "表 17：13 项稳健性复核下的交互项估计（HC3 稳健标准误）", digits = 3)
+
+robust_out$continuous_lang_slopes |>
+  dplyr::mutate(p_hc3 = fmt_p(p_hc3)) |>
+  dplyr::select(contrast, est_log1p, ci_low_hc3, ci_high_hc3, p_hc3) |>
+  show_tbl(caption = "表 18：连续语言数 log1p(fg_lang_count) 替代二分类的敏感性检验", digits = 3)
+```
+
+```{r fig6-rob, echo=FALSE, fig.cap="图 6：交互项稳健性复核森林图（HC3 95% 置信区间）"}
+include_b_fig("fig6_robustness_forest.png")
+```
+
+**稳健性复核的关键发现（答辩重点）**：
+
+1. **对玩法、语言口径与异常语言数高度稳健**：无论改用 `fg_multiplayer`、`fg_coop`、`T_supports_coop`、`T_languages_high`、剔除语言数 > 30 的游戏、剔除 3 款日期不一致记录，还是移除 `fg_zh_cn` 控制，交互项均显著为正（`+0.489` 至 `+0.627`，全部 `p < 0.001`）。用连续变量 `log1p(fg_lang_count)` 替代二分类阈值时，结论方向依然一致（交互项显著为正）。
+2. **前后时间段一致**：2015–2019 年与 2020–2024 年两个子样本的交互项点估计几乎一致（`+0.497` vs `+0.510`），后者因样本量较小（`n = 816`）区间更宽但仍接近边界显著（`p = 0.049`）。
+3. **关键边界发现——头部爆款显著放大了交互效应**：
+   - 剔除评测量前 1% 极端热门作品后，交互项从 **`+0.502`** 降至 **`+0.301`**（`p = 0.007`，仍显著但缩水约 40%）；
+   - 进一步剔除 `log1p(reviews)` IQR 异常值（148 款极高热度游戏）后，交互项降至 **`+0.180`**（HC3 95% CI `[-0.028, 0.388]`，**`p = 0.089`**，在 5% 水平下不再显著）。
+   - **含义解读**：这说明在**中等及普通体量游戏**中，“多人游戏的多语言差距更大”的方向虽仍为正，但幅度温和且不确定性较高；全样本下看到的大幅交互效应，相当程度上受到少数头部多人多语言爆款（且存在“走红后补语言”的反向因果可能）的拉动。因此面向独立小团队给出建议时，不能盲目承诺多语言一定能带来成倍回报。
+
+---
+
+# 留出测试集预测评估与面向 D 的模型调用示例
+
+```{r fig7-test, echo=FALSE, fig.cap="图 7：测试集真实值 vs 预测值与残差分布"}
+include_b_fig("fig7_test_predictions.png")
+```
+
+使用独立保存的轻量模型包 `code/B_attention_model.rds`（约 10 KB）与接口脚本 `code/B_predict.R` 验证调用结果（以下包含 **Factorio**、**Crown Trick** 两个可与成员 C 共用的真实游戏示例，以及“合作解谜新团队”方案切换示例）：
+
+```{r predict-demo}
+reloaded <- load_b_model(file.path(repo_root, "code/B_attention_model.rds"))
+
+# 辅助：从主表抽取特征
+make_ex <- function(id) {
+  r <- df[df$appid == id, , drop = FALSE]
+  as.list(r[, c("genre_cluster", "T_price_bin", "fg_any_multi", "fg_lang_ge10",
+                "fg_zh_cn", "release_year", "T_release_month", "T_has_demo",
+                "platform_mac", "platform_linux")])
+}
+
+ex_factorio <- predict_attention(make_ex(427520L), model = reloaded)$predictions
+ex_crowntrick <- predict_attention(make_ex(1000010L), model = reloaded)$predictions
+
+dplyr::bind_rows(
+  dplyr::mutate(ex_factorio, 游戏 = "Factorio (427520)", 真实评测量 = df$reviews[df$appid == 427520L]),
+  dplyr::mutate(ex_crowntrick, 游戏 = "Crown Trick (1000010)", 真实评测量 = df$reviews[df$appid == 1000010L])
+) |>
+  dplyr::select(游戏, 真实评测量, log1p_reviews_hat, log1p_ci_low, log1p_ci_high,
+                reviews_median_hat, reviews_ci_low, reviews_ci_high) |>
+  show_tbl(caption = "表 19：共用示例游戏模型预测结果核对（与 D / C 联调用）", digits = 3)
+
+# 合作解谜新团队：固定其他条件，仅切换语言组
+scen_a <- list(
+  genre_cluster = "casual_puzzle", T_price_bin = "2_10_to_20",
+  fg_any_multi = 1L, fg_lang_ge10 = 0L, fg_zh_cn = 1L,
+  release_year = 2024L, T_release_month = 6L, T_has_demo = 1L,
+  platform_mac = 0L, platform_linux = 0L
+)
+scen_b <- scen_a; scen_b$fg_lang_ge10 <- 1L
+cmp <- compare_attention_scenarios(scen_a, scen_b, model = reloaded)
+cmp$comparison_b_minus_a |>
+  dplyr::mutate(p_hc3 = fmt_p(p_hc3)) |>
+  show_tbl(caption = "表 20：合作解谜团队方案对比（方案 B ≥10语 − 方案 A <10语）", digits = 3)
+```
+
+> `r cmp$interpretation_note`
+
+```{r fig8-scen, echo=FALSE, fig.cap="图 8：合作解谜 vs 非多人解谜新团队的语言支持方案对比"}
+include_b_fig("fig8_scenario_demo.png")
+```
+
+---
+
+# 局限性与复现说明
+
+- **历史关联非因果**：未观测开发预算、美术品质、发行商营销、主播推广和上市后补做语言的动态过程。
+- **样本选择偏差**：主表最低 96 条评测且 84.7% 集中于 2015–2019 年（详见 A 的参照表分析），预测结果更适合作为“同类已达到一定关注度作品”的参考范围。
+- **模型解释力有限**：M3 测试集 $R^2 \approx `r sprintf("%.3f", m3_row$test_r2_log)`$，意味着仍有约 72% 的关注度波动来自商店静态字段之外的因素，个体预测区间较宽。
+
+**一键复现命令**（在仓库根目录执行）：
+
+```bash
+Rscript code/B_train.R
+Rscript code/B_predict.R --demo
+Rscript -e "rmarkdown::render('code/B_regression.Rmd', output_file = 'B_regression.html', output_dir = 'code')"
+```
+
+**运行环境**：`r R.version.string`；核心包 `readr`、`dplyr`、`ggplot2`、`scales`、`patchwork`、`car`、`lmtest`、`sandwich`、`jsonlite`、`knitr`、`rmarkdown`；预测脚本 `code/B_predict.R` 仅依赖基础包（CLI `--json` 模式另需 `jsonlite`）。

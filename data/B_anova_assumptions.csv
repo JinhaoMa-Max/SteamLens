@@ -1,0 +1,10 @@
+check,value
+Levene 检验 (Brown-Forsythe) F 值,132.32483988167237
+Levene 检验 p 值,1.171611234617888e-82
+最大/最小组标准差比,1.7065335764970744
+残差偏度 (Skewness),0.8699476971746958
+残差超额峰度 (Excess Kurtosis),0.9057425248972137
+Shapiro-Wilk W (n=5000),0.9530231483181811
+Shapiro-Wilk p 值,2.397830786506534e-37
+Kruskal-Wallis 四组 chi2,742.6337397217922
+Kruskal-Wallis p 值,1.194107450114706e-160
