@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SteamLens · 玩家口碑</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f9;color:#193549;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1060px;margin:auto;padding:30px 24px 44px}header,.head,nav,.score{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{font-weight:700;color:#086f68;letter-spacing:1px}header small{letter-spacing:0;font-weight:500;color:#54697a}
+h1{font-size:clamp(24px,4vw,32px);margin:20px 0 4px;line-height:1.35}h2{font-size:18px;margin:0}p{color:#54697a;margin:6px 0 16px}button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid #c9d6de;border-radius:7px;padding:6px 11px;background:white}button:hover,button:focus-visible,select:focus{border-color:#068375;outline:2px solid #a8d7cf}
+nav{justify-content:start;border-bottom:1px solid #cedce3;margin-bottom:20px;gap:24px}nav button{background:none;border:none;border-radius:0;padding:10px 0;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{border-color:#007b73;color:#00736b;font-weight:bold}
+.cols,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+article,.metrics,figure{background:white;border:1px solid #dce6ea;border-radius:14px;padding:20px;margin:0}
+article{border-top:4px solid var(--accent)}article:first-child{--accent:#2b597b}article:last-child{--accent:#00796e}
+.score{align-items:baseline;color:#486275;font-size:14px}.score strong{font-size:34px;color:var(--accent);letter-spacing:-1px}
+.track{height:8px;border-radius:8px;overflow:hidden;background:#e9eff2}.track i{display:block;height:100%;background:var(--accent)}
+.support{font-size:14px;min-height:24px;margin:6px 0 14px}.sparse{color:#a14214}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}label{font-size:13px;color:#51687a;min-width:0}select{display:block;width:100%;margin-top:3px;font-size:14px;color:#173345;padding:7px 5px}
+.difference{border-radius:12px;background:#16394d;color:white;margin:16px 0;padding:15px 20px}.difference strong{color:#94eddb;font-size:20px}.note{font-size:14px;margin:6px 0;color:#506778}
+.metrics{grid-template-columns:repeat(4,1fr);margin-bottom:16px}.metrics b{display:block;font-size:22px;color:#00746a}
+figure{margin:12px 0}img{display:block;margin:auto;max-width:100%;width:850px}figcaption{background:#f0f7f7;padding:10px;color:#25485c;border-radius:5px}#chart{width:auto;max-width:100%}#error{color:#9d3411}
+@media(max-width:730px){main{padding:18px 14px}.cols{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}article,figure{padding:14px}nav{gap:16px}.head{flex-wrap:wrap}nav button{font-size:14px}.score strong{font-size:29px}}
+</style>
+</head>
+<body>
+<main>
+<header><span>SteamLens　/　玩家口碑</span><small id="version"></small></header>
+<h1>比较两套发行方案</h1>
+<p>用 2015—2024 年 Steam 付费游戏作参照，估计游戏好评率达到 90% 的概率。</p>
+<div id="error" role="alert">如未显示模型，请检查配套的参数和脚本文件。</div>
+<nav aria-label="口碑模块"><button aria-pressed="true" aria-controls="compare">方案对比</button><button aria-pressed="false" aria-controls="analysis">口碑分析</button><button aria-pressed="false" aria-controls="validation">模型评价</button></nav>
+<section id="compare">
+<div class="cols"></div>
+<div class="difference" aria-live="polite"></div>
+<div class="head"><button id="copy">把方案一复制到方案二</button><button id="reset">恢复示例</button></div>
+<p class="note">建议先复制方案，再只改一项。差值在四舍五入前计算。这里显示历史样本中的模型估计，不能据此承诺调整配置后的收益。匹配数仅统计训练集中八项条件全部相同的游戏。</p>
+</section>
+<section id="analysis" hidden><div class="metrics"></div><p id="finding"></p></section>
+<section id="validation" hidden><div class="metrics"></div><p id="limits"></p></section>
+<section id="gallery" hidden>
+<div class="head"><h2>查看分析依据</h2><select aria-label="选择图表" id="chart"></select></div>
+<figure><img id="plot" alt=""><figcaption></figcaption></figure>
+</section>
+</main>
+<script src="../models/C_payload.js"></script>
+<script src="C_predict.js"></script>
+<script>
+"use strict";
+const el = s => document.querySelector(s);
+const m = SteamLensCData, v = m.evaluation, o = m.overview;
+const pct = x => (100*x).toFixed(2)+"%";
+el("#version").textContent = m.version+" · "+m.freeze;
+const names = {genre_cluster:"游戏类型", T_price_bin:"价格档（美元）", release_year:"参照发行年份",
+  fg_any_multi:"玩法",fg_lang_ge10:"语言支持", T_has_demo:"试玩版",platform_mac:"Mac",platform_linux:"Linux"};
+const labels = {
+  genre_cluster:{action_arcade:"动作街机",casual_puzzle:"休闲解谜",other:"其他",rpg_adventure:"角色扮演与冒险",strategy_sim:"策略模拟"},
+  T_price_bin:{"0_under_5":"低于 5","1_5_to_10":"5 至 10","2_10_to_20":"10 至 20","3_20_to_30":"20 至 30","4_30_plus":"30 及以上"},
+  fg_any_multi:["非多人","多人或合作"],fg_lang_ge10:["少于 10 种","至少 10 种"],
+  T_has_demo:["不提供","提供"], platform_mac:["不支持","支持"],platform_linux:["不支持","支持"]
+};
+const cards = m.examples.map((ex,i)=>{
+  const card=document.createElement("article");
+  card.innerHTML='<h2>方案'+(i?"二":"一")+'</h2><div class="score"><strong></strong>达到 90% 好评率的概率</div><div class="track"><i></i></div><p class="support"></p><form></form>';
+  const form=card.querySelector("form");
+  for(const [key,title] of Object.entries(names)){
+    const label=document.createElement("label"), field=document.createElement("select");
+    label.textContent=title; field.name=key;
+    for(const k of Object.keys(m.weights[key])) field.add(new Option(labels[key]?.[k]??k,k));
+    label.append(field); form.append(label);
+  }
+  form.onchange=update;
+  el(".cols").append(card);
+  return {card,form};
+});
+function row(i){return Object.fromEntries(new FormData(cards[i].form));}
+function fill(i,values){for(const k of m.fields) cards[i].form.elements[k].value=values[k];}
+function update(){
+  const results=cards.map(({card},i)=>{
+    const r=SteamLensC.predict(row(i));
+    card.querySelector("strong").textContent=pct(r.probability);
+    card.querySelector("i").style.width=pct(r.probability);
+    const info=card.querySelector(".support");
+    info.textContent="训练集匹配 "+r.matched_n+" 款"+(r.sparse?" · 样本不足，仅供参考":"");
+    info.classList.toggle("sparse",r.sparse);
+    return r;
+  });
+  const diff=100*(results[1].probability-results[0].probability);
+  const summary=el(".difference");
+  summary.textContent="方案二与方案一的估计概率之差　";
+  const value=document.createElement("strong");
+  value.textContent=(diff>0?"+":"")+diff.toFixed(2)+" 个百分点";
+  summary.append(value);
+  if(results.some(r=>r.sparse))summary.append("　至少一组匹配不足 "+m.min_support+" 款，差异需谨慎解读。");
+}
+el("#copy").onclick=()=>{fill(1,row(0));update();};
+el("#reset").onclick=()=>{m.examples.forEach((ex,i)=>fill(i,ex));update();};
+el("#reset").click();
+function metrics(section,items){
+  for(const [key,val] of Object.entries(items)){
+    const div=document.createElement("div"), b=document.createElement("b");
+    div.textContent=key; b.textContent=val; div.append(b); el(section+" .metrics").append(div);
+  }
+}
+metrics("#analysis",{"样本游戏":o.n,"达标游戏":o.high,"评测量中位数":o.reviews_median,"秩相关":o.spearman.toFixed(4)});
+el("#finding").textContent="高口碑游戏中有 "+o.high_low+" 款的评测量低于中位数，占 "+pct(o.high_low/o.high)+"。评测量只近似表示讨论度，无法直接衡量商店曝光。";
+metrics("#validation",{"测试 AUC":v.auc.toFixed(4),"精确率":pct(v.precision),"召回率":pct(v.recall),"F1":v.f1.toFixed(4)});
+el("#limits").textContent="M2 的分类阈值为 "+m.threshold+"，在测试集中找出 "+v.tp+" 款达标游戏，误报 "+v.fp+" 款，漏掉 "+v.fn+" 款。筛选结果仅适合进一步复查，不能用来断言游戏会获得高口碑。";
+const charts={
+  analysis:[
+    ["06_attention_rating","口碑与关注度","橙色点表示好评率达标、评测量低于中位数的游戏。"],
+    ["01_rating_distribution","好评率分布","每款游戏等权，虚线为 90% 好评率。"],
+    ["02_high_rating_share","类别占比","只有约四分之一的游戏达标。"],
+    ["03_language_play","语言与玩法","两种玩法中多语言组达标比例都更高，尚未调整其他条件。"],
+    ["04_genre_price","类型与价格","箱体显示中间一半游戏的好评率范围。"],
+    ["05_review_scales","评测量变换","对数尺度压缩了少数热门作品带来的长尾。"],
+    ["11_odds_ratios","模型系数","横线为优势比的近似 95% 置信区间。优势的相对变化不能直接当作概率增幅。"],
+    ["12_scenario_probabilities","固定方案示例","本图是报告中的固定示例，互动计算请回到方案对比。"],
+    ["13_sensitivity","稳健性分析","只保留至少 500 条评测的作品时，语言组的优势比接近 1。"]
+  ],
+  validation:[
+    ["08_confusion_matrices","混淆矩阵","调低阈值增加了召回，也增加了误报。"],
+    ["07_threshold_selection","训练集阈值选择","在训练集内做五折验证，用折外概率选择 F1 最大的阈值。"],
+    ["09_roc","ROC 曲线","两个橙点属于同一条 ROC 曲线，改阈值不会改变 AUC。"],
+    ["10_probability_calibration","概率校准","高概率档的样本很少，留意每档的样本数。"]
+  ]
+};
+const chart=el("#chart");
+document.querySelectorAll("nav button").forEach(button=>button.onclick=()=>{
+  const id=button.getAttribute("aria-controls");
+  document.querySelectorAll("nav button").forEach(b=>{
+    b.setAttribute("aria-pressed",String(b===button));
+    el("#"+b.getAttribute("aria-controls")).hidden=b!==button;
+  });
+  el("#gallery").hidden=id==="compare";
+  if(id==="compare")return;
+  chart.replaceChildren();
+  charts[id].forEach(([,name],i)=>chart.add(new Option(name,i)));
+  chart.onchange=()=>{
+    const [file,title,note]=charts[id][chart.selectedIndex];
+    el("#plot").src="../figures/C/"+file+".png";
+    el("#plot").alt=title; el("figcaption").textContent=note;
+  };
+  chart.onchange();
+});
+el("#error").hidden=true;
+</script>
+</body>
+</html>
