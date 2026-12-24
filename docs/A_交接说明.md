@@ -82,22 +82,22 @@ $env:RSTUDIO_PANDOC = 'C:\Program Files\RStudio\resources\app\bin\quarto\bin\too
 
 ## 4. B、C 读取冻结划分
 
+请在**全新的 R 会话**中、以**仓库根目录**为工作目录执行：
+
 ```r
-library(readr)
-library(dplyr)
-
-split_tab <- read_csv("data/A_split.csv", show_col_types = FALSE)
+source("code/A_utils.R", encoding = "UTF-8")
+df <- clean_main_data(load_main_data())
+split_tab <- readr::read_csv("data/A_split.csv", show_col_types = FALSE)
+df <- dplyr::left_join(df, dplyr::select(split_tab, appid, split), by = "appid")
 stopifnot(
-  nrow(split_tab) == 6614,
-  sum(split_tab$split == "train") == 5289,
-  sum(split_tab$split == "test") == 1325
+  nrow(df) == 6614, !anyDuplicated(df$appid), !anyNA(df$split),
+  sum(df$split == "train") == 5289, sum(df$split == "test") == 1325
 )
-
-df <- clean_main_data(load_main_data())   # 或按 A_utils.R 的口径读取主表
-df <- left_join(df, split_tab, by = "appid", suffix = c("", ".frozen"))
 ```
 
-`data/A_split.csv` 列：`appid`、`split`、`group4`、`fg_any_multi`、`fg_lang_ge10`、`release_year`、`genre_cluster`、`T_price_bin`、`reviews`、`positive_share`、`high_rating_90`。合并后应核对四组样本量、训练/测试量、`high_rating_90` 分布和 8 层计数与 `data/A_split_summary.csv` 一致。
+`data/A_split.csv` 列：`appid`、`split`、`group4`、`fg_any_multi`、`fg_lang_ge10`、`release_year`、`genre_cluster`、`T_price_bin`、`reviews`、`positive_share`、`high_rating_90`。其中除 `appid` 外有 9 个字段与主表同名；若整张 `split_tab` 左连接，会因同名字段产生 `.x`/`.y` 后缀，若用 `suffix = c("", ".frozen")` 则会多出 `.frozen` 列。必须先用 `dplyr::select(split_tab, appid, split)` 只保留 `appid` 与 `split` 再连接：连接后主表从 59 列变为 60 列，仅新增 `split`，不出现 `.x`/`.y` 或 `.frozen` 列，行数仍为 6,614。
+
+合并后应核对四组样本量、训练/测试量、`high_rating_90` 分布和 8 层计数与 `data/A_split_summary.csv` 一致。
 
 ## 5. D 接入说明
 
@@ -149,7 +149,7 @@ res2 <- query_similar_games_by_appid(252490, data = split_data)
 ## 6. 关键口径与注意事项
 
 - **两表不能直接纵向拼接**：参照表中 `in_main = 1` 的 6,610 款与主表 AppID 重合，直接拼接会重复计数；`in_main = 0` 的 67,723 款与主表无交集。两表评测来源也不同（主表 Census 的 `reviews` 与参照表 SteamSpy 的 `spy_total`，在 `in_main = 1` 中原始相关 0.9972、log1p 相关 0.9921），且缺失机制不同。正确做法是在参照表内部按 `in_main` 分组比较，需要与主表关联时按 `appid` 左连接并保留 `in_main` 标记。
-- **参照表覆盖发现**：`in_main = 0` 中 83.5% 低于 96 条评测，但仍有 9,659 款达到 96 以上、459 款超过 10,000（含 Black Myth: Wukong、Elden Ring 等），所以“未入选主表”不等于“低关注度”。`in_main = 0` 的 SteamSpy 缺失率 13.3%，`in_main = 1` 为 1.0%；近年（2022—2024）占比分别为 51.3% 与 6.0%。独立游戏占比两组接近（72.7% vs 72.1%），不能单独解释低关注度。
+- **参照表覆盖发现**：`in_main = 0` 中 83.5% 低于 96 条评测，但仍有 9,659 款达到 96 以上、459 款达到 10,000 以上（含 Black Myth: Wukong、Elden Ring 等），所以“未入选主表”不等于“低关注度”。`in_main = 0` 的 SteamSpy 缺失率 13.3%，`in_main = 1` 为 1.0%；近年（2022—2024）占比分别为 51.3% 与 6.0%。独立游戏占比两组接近（72.7% vs 72.1%），不能单独解释低关注度。
 - **相似查询结果只表示历史关联**，不是因果或预期销量/好评率增幅；分布对比在任一组样本低于 `min_n` 时会标记“样本不足，仅供参考”。
 - **价格字段**：`fg_final_usd` 是展示价，可能含折扣，不是首发价；`fg_list_usd` 仅 1,631 款有值，不用于全样本连续价格分析。主价格变量为 `T_price_bin`。
 - **更新冻结**：若发现数据错误，由 A 更新 `A_FREEZE_VERSION`、重跑 `A_freeze.R` 并在 `A_freeze_manifest.md` 说明影响；B、C、D 按新版本重跑并同步页面，不覆盖旧基准。
