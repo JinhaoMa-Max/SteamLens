@@ -1,0 +1,204 @@
+---
+title: "SteamLens ｜ 关注度回归能猜得多准？"
+subtitle: "成员 B · 三阶段优化比较与弱预测原因分析（基于冻结版本 v1.0-20261222）"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    number_sections: true
+    theme: flatly
+    df_print: paged
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE, message = FALSE, warning = FALSE,
+  fig.align = "center", out.width = "100%",
+  comment = "#>"
+)
+
+repo_root <- normalizePath(
+  if (file.exists("data/B_stages_comparison.csv")) "." else "..",
+  winslash = "/", mustWork = TRUE
+)
+knitr::opts_knit$set(root.dir = repo_root)
+
+library(readr)
+library(dplyr)
+library(jsonlite)
+library(knitr)
+
+payload <- jsonlite::fromJSON(file.path(repo_root, "data/B_stages_payload.json"))
+cmp_tbl <- readr::read_csv(file.path(repo_root, "data/B_stages_comparison.csv"), show_col_types = FALSE)
+seen_tbl <- readr::read_csv(file.path(repo_root, "data/B_stages_seen_vs_unseen.csv"), show_col_types = FALSE)
+int_tbl <- readr::read_csv(file.path(repo_root, "data/B_stages_interaction.csv"), show_col_types = FALSE)
+top_err <- readr::read_csv(file.path(repo_root, "data/B_stages_top_errors.csv"), show_col_types = FALSE)
+band_err <- readr::read_csv(file.path(repo_root, "data/B_stages_error_by_band.csv"), show_col_types = FALSE)
+
+include_b_fig <- function(name) {
+  p <- file.path(repo_root, "figures/B", name)
+  if (!file.exists(p)) stop("找不到图表文件：", p, "。请先运行 Rscript code/B_stages.R。")
+  knitr::include_graphics(p, rel_path = FALSE)
+}
+
+show_tbl <- function(x, caption = NULL, digits = 3) {
+  knitr::kable(x, caption = caption, digits = digits, row.names = FALSE,
+               format.args = list(big.mark = ","))
+}
+
+fmt_p <- function(p) ifelse(p < 0.001, "<0.001", sprintf("%.3f", p))
+```
+
+> **核心发现一句话总结**：在完全同一批留出测试集（`n = 1,325`）上，通过**细化商店特征与引入发行商随机截距（全部属于课内方法）**，关注度回归测试集 $R^2$ 从第一代的 **`r sprintf("%.3f", payload$meta$baseline_r2)`** 提升到了 **`r sprintf("%.3f", payload$meta$best_course_r2)`**（提升 **`r sprintf("+%.3f", payload$meta$best_course_r2 - payload$meta$baseline_r2)`**），甚至超过了 GAM、岭回归和回归树等课外对照模型。但对于**全新独立小团队（未见发行商）**，$R^2$ 仍停留在 **`r sprintf("%.3f", seen_tbl$r2_log[seen_tbl$model_id=="G2e_pub_lmm" & seen_tbl$pub_group=="未见发行商（新/独立团队）"])`** 左右，直接证明了**决定游戏热度上限的关键仍是游戏本身品质、创意与宣发传播**。
+
+# 背景：为什么要做三阶段比较？
+
+在第一代交付（详见 [code/B_regression.Rmd](B_regression.Rmd)）中，主模型 `M3` 回答了“语言支持与多人玩法的交互效应”，但存在一个明显局限：**测试集 $R^2$ 仅为 `r sprintf("%.3f", payload$meta$baseline_r2)`**（只解释了约 28% 的对数评测量波动）。
+
+按组长复核意见，本报告**保留第一代 `M3` 及其 D 端调用接口不动**，补充两项工作：
+
+1. **做三代模型进化实验**：严格沿用 A 冻结的划分（训练集 5,289 / 测试集 1,325），所有词频筛选、缺失值中位数填补、标准化与发行商随机截距**均只在训练集内完成**，零目标泄漏。
+2. **正面拆解“为什么预测能力有限”**：用数据定量回答提升来自哪里、哪些作品依然完全猜不准，以及为什么商店静态字段存在天然天花板。
+
+---
+
+# 三阶段模型总览（Gen 1 → Gen 2 → Gen 3）
+
+```{r stage-table}
+cmp_tbl |>
+  dplyr::select(stage, model_label, k_params, cv5_r2, test_r2_log, delta_r2_vs_g1,
+                test_rmse_log, test_medae_raw) |>
+  dplyr::rename(
+    阶段 = stage, 模型 = model_label, 参数量 = k_params,
+    `5折CV R²` = cv5_r2, `测试集 R²` = test_r2_log, `较Gen1变化` = delta_r2_vs_g1,
+    `测试RMSE(log1p)` = test_rmse_log, `原始中位误差(条)` = test_medae_raw
+  ) |>
+  show_tbl(caption = "表 1：关注度回归三阶段模型对比（同一留出测试集 n = 1,325）", digits = 3)
+```
+
+```{r fig-s1, fig.cap="图 1：三阶段模型测试集 R² 与 RMSE 阶梯对比"}
+include_b_fig("stage1_model_evolution.png")
+```
+
+## 每一代到底改了什么、为什么提升了？
+
+- **第一代（`Gen1: M3`，`R² = 0.279`）**：原版基准，仅使用 10 项无缺失粗粒度商店字段（发行年/月、价格档、类型大类、语言是否 ≥10 种、是否多人及其交互、简中、Demo、Mac/Linux）。优点是**字段少、零缺失、便于 D 端新开发者填写表单**；缺点是丢掉了大量有效信息。
+- **第二代（课内优化，最高 `R² = 0.503`）**：逐层检验“课内统计工具”各自带来多大增益：
+  1. **`Gen2a`（`+0.023`）**：补入独立/抢先体验标签、在线合作与 PvP、类型数、音轨数、中文配音、展示价及自发行标记，测试集 $R^2$ 小幅升至 **`r sprintf("%.3f", cmp_tbl$test_r2_log[cmp_tbl$model_id=="G2a_struct"])`**。
+  2. **`Gen2b`（`+0.076`）**：把“只看 ≥10 种语言”细化到训练集高频的 **`r payload$meta$n_lang_cols` 个具体语种哑变量**、连续对数语言数与展示价二次项，以及 **`r payload$meta$n_genre_cols` 个细分类型**，$R^2$ 跳升至 **`r sprintf("%.3f", cmp_tbl$test_r2_log[cmp_tbl$model_id=="G2b_lang_genre"])`**。原因很直观：**同样是 10 种语言，覆盖中/日/韩/俄/德/法等核心市场与包含小众语种完全不同**。
+  3. **`Gen2c`（`+0.157`）**：再加入训练集出现 ≥50 次的 **`r payload$meta$n_tag_cols` 个商店内容标签**（已剔除带声誉判断的词），$R^2$ 大幅跃升至 **`r sprintf("%.3f", cmp_tbl$test_r2_log[cmp_tbl$model_id=="G2c_tags_ols"])`**——说明**游戏题材与玩法细分（如开放世界、生存、像素、动漫、VR）比粗大类信息量丰富得多**。
+  4. **`Gen2d`（前向逐步 AIC 精简）**：从 `Gen2a` 出发前向逐步筛选，精简冗余参数（`r cmp_tbl$k_params[cmp_tbl$model_id=="G2d_stepwise"]` 参数 vs 全标签 `r cmp_tbl$k_params[cmp_tbl$model_id=="G2c_tags_ols"]`），但测试集 $R^2$ 略回落至 **`r sprintf("%.3f", cmp_tbl$test_r2_log[cmp_tbl$model_id=="G2d_stepwise"])`**，其主要价值在于精简模型而非追高预测。
+  5. **`Gen2e`（`+0.224`，课内最佳 `R² = 0.503`）**：对标成员 C 的课内优化版，使用 **`lme4::lmer` 按发行商设随机截距的线性混合模型**。计算得发行商组内相关系数 **`ICC = `r sprintf("%.3f", payload$meta$lmm_icc_publisher)`**（发行商组间标准差 `r sprintf("%.3f", payload$meta$lmm_publisher_sd)`，残差标准差 `r sprintf("%.3f", payload$meta$lmm_residual_sd)`）——即**控制全部商店属性和 102 个标签后，剩余波动中仍有约 32% 与“发行商是谁”绑定**（品牌号召力、发行预算与渠道资源）。
+- **第三代（课外进阶对照，最高 `R² = 0.490`）**：
+  - `Gen3a`（GAM 平滑样条，不含发行商）：`R² = `r sprintf("%.3f", cmp_tbl$test_r2_log[cmp_tbl$model_id=="G3a_GAM"])``，略优于同特征的线性回归 `Gen2c`（`+0.004`），但提升很小；
+  - `Gen3b`（岭回归 L2 正则化，5折 CV 选得 `λ = `r sprintf("%.1f", payload$meta$best_ridge_lambda)``）：`R² = `r sprintf("%.3f", cmp_tbl$test_r2_log[cmp_tbl$model_id=="G3b_Ridge"])``，说明高维标签下轻微收缩与普通 OLS 表现相近；
+  - `Gen3c`（剪枝回归树 `rpart`）：仅 `R² = `r sprintf("%.3f", cmp_tbl$test_r2_log[cmp_tbl$model_id=="G3c_Tree"])``，纯分段规则损失了大量连续细节；
+  - `Gen3d`（GAM + 发行商随机截距）：`R² = `r sprintf("%.3f", cmp_tbl$test_r2_log[cmp_tbl$model_id=="G3d_GAM_pub"])``，未能超过课内 `Gen2e`。
+
+> **关键结论**：把 $R^2$ 从 `0.279` 拉到 `0.503`，**靠的不是复杂黑盒算法，而是补进了“具体语种、内容标签、发行商背景”三类更有信息量的特征**。
+
+```{r fig-s3, fig.cap="图 2：GAM 平滑曲线（控制 27 个具体语种后的总语种数曲线与展示价曲线）"}
+include_b_fig("stage3_gam_smooth_curves.png")
+```
+
+图 2A 显示一个非常有趣的细节：当模型已经同时控制了 27 个具体语种哑变量后，“总语种数”本身的额外平滑曲线变得比较温和且置信带较宽，进一步说明**“翻成哪些核心语言”比单纯凑语言数量更关键**。
+
+---
+
+# 深度剖析：为什么边缘特征预测能力天然有限？
+
+组长提出的核心猜想是：**商店页面的边缘配置不是决定游戏受关注程度的关键因素，真正关键的是游戏本身品质与口碑**。下面的三组证据直接定量验证了这一点。
+
+## 证据 1：有发行商历史 vs 无发行商历史（差了整整 0.23！）
+
+```{r seen-table}
+seen_tbl |>
+  dplyr::select(model_label, pub_group, n, r2_log, rmse_log, mae_log) |>
+  dplyr::rename(模型 = model_label, 测试集分组 = pub_group, 样本数 = n,
+                `组内 R²` = r2_log, `RMSE(log1p)` = rmse_log, `MAE(log1p)` = mae_log) |>
+  show_tbl(caption = "表 2：测试集按发行商是否出现在训练集分组评估", digits = 3)
+```
+
+```{r fig-s2, fig.cap="图 3：已见发行商 vs 未见发行商的测试集 R² 对比"}
+include_b_fig("stage2_seen_vs_unseen_publisher.png")
+```
+
+- 在 **811 款已见发行商**作品上，`Gen2e` 的组内 $R^2$ 飙升至 **`0.584`**（较第一代 `0.277` 翻倍不止）；
+- 但在 **514 款未见发行商（新/独立小团队）**作品上，`Gen2e` 的 $R^2$ 只有 **`0.353`**——因为新团队没有可参考的历史记录，随机截距退化为 `0`，**只能回到商店本身的属性去猜**。
+
+## 证据 2：按真实热度看误差——爆款越火，越难猜准
+
+```{r band-table}
+band_err |>
+  dplyr::rename(真实评测量档位 = review_band, 样本数 = n,
+                `Gen1 MAE` = mae_g1, `Gen2e MAE` = mae_g2e,
+                `Gen3d MAE` = mae_g3d, `Gen2e平均残差` = mean_resid_g2e) |>
+  show_tbl(caption = "表 3：测试集不同评测量档位的预测误差（log1p 尺度）", digits = 3)
+```
+
+```{r fig-s4, fig.cap="图 4：不同评测量档位 MAE 与 Gen2e 残差分布"}
+include_b_fig("stage4_error_diagnosis.png")
+```
+
+图 4A 可以直观看到：在 `301–1,000` 条评测的普通作品上，平均绝对误差仅 **`0.68`**；但一到 **`>20,000` 条的热门游戏**，哪怕最强模型 `Gen2e` 的 MAE 仍高达 **`1.89`**（对应约 6.6 倍偏差），且平均残差为 **`+1.82`**（系统性低估超级爆款）。
+
+## 证据 3：看看最强模型依然猜错最离谱的真实游戏
+
+```{r top-err-table}
+top_err |>
+  dplyr::mutate(
+    实际评测量 = reviews_actual,
+    Gen2e预测典型值 = round(pmax(0, expm1(pred_g2e))),
+    误差类型 = error_type
+  ) |>
+  dplyr::select(误差类型, name, release_year, pub_norm, pub_seen,
+                实际评测量, Gen2e预测典型值, resid_g2e) |>
+  dplyr::rename(游戏名 = name, 年份 = release_year, 发行商 = pub_norm,
+                是否已见 = pub_seen, `残差(log1p)` = resid_g2e) |>
+  show_tbl(caption = "表 4：Gen2e 在测试集上低估与高估最严重的各 8 款游戏", digits = 2)
+```
+
+这张表是最具说服力的事实证据：
+
+- **严重低估（全是凭质量/创意出圈的黑马神作）**：如 **Hollow Knight（空洞骑士）**（Team Cherry 首次发行，未见发行商）实际 **57.4 万**条评，模型只猜到约 **4,600** 条；**The Forest**（68.9 万条）、**Hades**（31.2 万条）、**Slime Rancher**（16.0 万条）、**Beat Saber**（7.7 万条）、主播带火的 **Totally Accurate Battle Simulator**（15.6 万条）。它们共同特点是**商店配置并不起眼，但玩法惊艳、口碑裂变或主播病毒传播**——这些全在数据之外。
+- **严重高估（配置齐全/大厂发行，但反响冷清）**：如 **Spacebase Startopia**（Kalypso Media 发行，实际仅 667 条）、**Champions of Anteria™**（**育碧 Ubisoft 发行**，实际仅 162 条）、**Battlezone Gold Edition**（Rebellion，仅 475 条）。即便标签豪华、大厂背书，**如果游戏本身不够好玩或市场定位失误，依然卖不动**。
+
+---
+
+# 重要复核：优化模型后，原来的核心交互结论变了吗？
+
+```{r int-table}
+int_tbl |>
+  dplyr::mutate(p_value = fmt_p(p_value)) |>
+  dplyr::rename(模型 = model, 交互项估计 = int_est, 标准误 = int_se,
+                `95%CI下界` = ci_low, `95%CI上界` = ci_high, `p值` = p_value) |>
+  show_tbl(caption = "表 5：各代模型中语言≥10 × 多人交互项系数对比", digits = 3)
+```
+
+```{r fig-s5, fig.cap="图 5：随着控制特征细化，核心交互项的变化"}
+include_b_fig("stage5_interaction_across_gens.png")
+```
+
+这是一个必须诚实向老师和组员汇报的重要发现：
+
+- **粗控制（Gen1 M3）**：交互项 **`+0.502`**（`p < 0.001`），非常显著；
+- **补入结构属性和具体语种/细分类型（Gen2a → Gen2b）**：交互项逐步降为 **`+0.395` → `+0.311`**（仍显著）；
+- **进一步加入 102 个高频商店标签与发行商随机截距（Gen2c → Gen2e）**：交互项降至 **`+0.082`（`p = 0.441`） / `+0.089`（`p = 0.294`）**，不再显著。
+
+**如何客观解读这两个现象？**
+1. 它与第一代“单独剔除 148 款极高热度异常值后交互项降至 `+0.180`（`p = 0.089`）”的结果**高度互相印证**——第一代看到的显著大幅交互差距，有很大一部分是被“头部爆款”、具体语种构成和细分题材标签（如开放世界、生存、联机热词）混合拉大的。
+2. 但同时要注明方法边界：`fg_tags5` 和 `fg_publishers` 都是**当前快照静态记录**，热门游戏可能在走红后被玩家补打热门标签，随机划分下的同发行商也可能包含更晚发行的姐妹作。因此 **Gen 1 与 Gen 2 应并列展示**，既不能夸大多语言对多人游戏的因果倍增效果，也不能仅凭动态标签就武断抹杀两者之间的历史关联。
+
+---
+
+# 对 D 端接入与答辩的建议
+
+- **D 端默认交互接口继续保留第一代 `M3`（`code/B_attention_model.rds` + `code/B_predict.R`）**：理由很实在——全新独立小团队在输入表单时没有历史发行商记录、上线前也没有玩家打的 102 个热门标签，用精简无缺失的 `M3`（10 项字段）最贴合真实使用场景，且不破坏现有系统兼容。
+- **D 端“模型优化对比”页面直接读取 `data/B_stages_payload.json`**：完整展示 `Gen 1 (0.279) → Gen 2 (0.503) → Gen 3 (0.490)` 的演进路径、已见/未见发行商差距和真实误差案例。
+- **可复现命令**（仓库根目录）：
+
+```bash
+Rscript code/B_stages.R
+Rscript -e "rmarkdown::render('code/B_stages.Rmd', output_file = 'B_stages.html', output_dir = '/tmp')"
+```
