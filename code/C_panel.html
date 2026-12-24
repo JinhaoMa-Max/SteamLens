@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SteamLens · 玩家口碑</title>
+<title>SteamLens · 课内口碑模型</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7f9;color:#193549;font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:1060px;margin:auto;padding:30px 24px 44px}header,.head,nav,.score{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -22,77 +22,150 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}label{font-size:13
 .metrics{grid-template-columns:repeat(4,1fr);margin-bottom:16px}.metrics b{display:block;font-size:22px;color:#00746a}
 figure{margin:12px 0}img{display:block;margin:auto;max-width:100%;width:850px}figcaption{background:#f0f7f7;padding:10px;color:#25485c;border-radius:5px}#chart{width:auto;max-width:100%}#error{color:#9d3411}
 @media(max-width:730px){main{padding:18px 14px}.cols{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}article,figure{padding:14px}nav{gap:16px}.head{flex-wrap:wrap}nav button{font-size:14px}.score strong{font-size:29px}}
+
+input,textarea{box-sizing:border-box;display:block;font-family:inherit;font-size:14px;line-height:1.45;width:100%;color:#173345;padding:7px 8px;border:1px solid #c9d6de;border-radius:7px;margin-top:3px;background:white}
+textarea{resize:vertical}input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid #65b5ac}
+.wide,details{grid-column:1/-1}details{border-top:1px solid #dde7eb;margin-top:5px}
+summary{cursor:pointer;font-weight:600;color:#126d68;padding:10px 0}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+.sub{font-size:14px;color:#294d62;margin:7px 0 2px}.warn{font-size:14px;color:#a14214;overflow-wrap:anywhere}
+.support{margin:2px 0 12px;min-height:22px}.score{flex-wrap:wrap;gap:2px 12px}
+article{min-width:0}.track i{transition:width .18s ease}.fields{font-size:13px;line-height:1.7;color:#4c6472;margin:8px 0}
+.presets{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.presets button{font-size:13px;padding:3px 9px;color:#106e67}
+article .head span{font-size:13px;background:#eaf4f4;color:#0f6e69;padding:3px 10px;border-radius:20px}
+#validation h2{margin-top:22px}#validation .matrix{text-align:center;border-collapse:collapse;width:100%;max-width:650px;background:white}
+th,td{border:1px solid #d5e2e6;padding:10px}td{font-size:17px}th{font-size:14px;background:#edf3f6}
+td.hit{background:#e5f5ee;color:#096553;font-weight:bold}
+@media(max-width:410px){header{flex-wrap:wrap}nav{gap:8px}nav button{padding:8px 2px}.head button{padding:5px 8px;font-size:14px}}
 </style>
 </head>
 <body>
 <main>
-<header><span>SteamLens　/　玩家口碑</span><small id="version"></small></header>
+<header><span>SteamLens　/　课内口碑模型</span><small id="version"></small></header>
 <h1>比较两套发行方案</h1>
-<p>用 2015—2024 年 Steam 付费游戏作参照，估计游戏好评率达到 90% 的概率。</p>
+<p>以 2015—2024 年的付费游戏为参照。先比较两套语言方案，或展开表单修改商店信息。</p>
 <div id="error" role="alert">如未显示模型，请检查配套的参数和脚本文件。</div>
 <nav aria-label="口碑模块"><button aria-pressed="true" aria-controls="compare">方案对比</button><button aria-pressed="false" aria-controls="analysis">口碑分析</button><button aria-pressed="false" aria-controls="validation">模型评价</button></nav>
 <section id="compare">
 <div class="cols"></div>
 <div class="difference" aria-live="polite"></div>
 <div class="head"><button id="copy">把方案一复制到方案二</button><button id="reset">恢复示例</button></div>
-<p class="note">建议先复制方案，再只改一项。差值在四舍五入前计算。这里显示历史样本中的模型估计，不能据此承诺调整配置后的收益。匹配数仅统计训练集中八项条件全部相同的游戏。</p>
+<p class="note">示例仅改变语言列表。差值以未舍入的达标概率计算，不能解释为增加语言的因果效果。匹配数按年份、类型组、价格档、语言组、多人、试玩版、Mac 和 Linux 八项共同统计。</p>
 </section>
 <section id="analysis" hidden><div class="metrics"></div><p id="finding"></p></section>
-<section id="validation" hidden><div class="metrics"></div><p id="limits"></p></section>
+<section id="validation" hidden><div class="metrics"></div><p id="limits"></p>
+<h2>同一批测试游戏的筛选结果</h2>
+<p>实际达标指至少 90% 的评测为好评。模型筛选线用于确定哪些游戏值得进一步复查。</p>
+<table class="matrix"><thead><tr><th>实际口碑</th><th>入选</th><th>未入选</th></tr></thead>
+<tbody><tr><th>达标</th><td class="hit" id="tp"></td><td id="fn"></td></tr><tr><th>未达标</th><td id="fp"></td><td class="hit" id="tn"></td></tr></tbody></table>
+<h2>怎样读两个百分数</h2><p id="calibration"></p>
+<p>标签与语言可能在发行后更新。未见过的发行商没有历史加成或扣减。课内扩展标签方案是在查看多个候选的测试表现后选作演示的，以上指标无法保证新游戏的表现。</p></section>
 <section id="gallery" hidden>
 <div class="head"><h2>查看分析依据</h2><select aria-label="选择图表" id="chart"></select></div>
 <figure><img id="plot" alt=""><figcaption></figcaption></figure>
 </section>
 </main>
-<script src="../models/C_payload.js"></script>
-<script src="C_predict.js"></script>
+<script src="../models/C_course_data.js"></script>
+<script src="C_course.js"></script>
 <script>
 "use strict";
 const el = s => document.querySelector(s);
-const m = SteamLensCData, v = m.evaluation, o = m.overview;
+const m = SteamLensCourseData, v = m.evaluation, o = m.overview;
 const pct = x => (100*x).toFixed(2)+"%";
 el("#version").textContent = m.version+" · "+m.freeze;
-const names = {genre_cluster:"游戏类型", T_price_bin:"价格档（美元）", release_year:"参照发行年份",
-  fg_any_multi:"玩法",fg_lang_ge10:"语言支持", T_has_demo:"试玩版",platform_mac:"Mac",platform_linux:"Linux"};
-const labels = {
+
+const inputLabels = {
+  fg_languages:"支持的语言（用 | 分隔）",fg_genres:"细分类型（英文逗号分隔）",fg_tags5:"商店标签（最多 5 个，用 | 分隔）",
+  release_year:"参照发行年份", T_release_month:"月份", genre_cluster:"类型组（统计匹配数）", T_price_bin:"价格档（美元）",
+  fg_final_usd:"展示价（美元，可留空）", fg_audio_count:"配音语言数", fg_zh_cn_audio:"简体中文配音",
+  fg_any_multi:"多人或合作", fg_coop:"合作玩法",fg_online_coop:"在线合作",fg_online_pvp:"在线对战",
+  T_has_demo:"提供试玩版", platform_mac:"支持 Mac",platform_linux:"支持 Linux",fg_early_access:"抢先体验",
+  fg_publishers:"发行商（可留空）",fg_developers:"开发商（可留空）"
+};
+const options = {
   genre_cluster:{action_arcade:"动作街机",casual_puzzle:"休闲解谜",other:"其他",rpg_adventure:"角色扮演与冒险",strategy_sim:"策略模拟"},
   T_price_bin:{"0_under_5":"低于 5","1_5_to_10":"5 至 10","2_10_to_20":"10 至 20","3_20_to_30":"20 至 30","4_30_plus":"30 及以上"},
-  fg_any_multi:["非多人","多人或合作"],fg_lang_ge10:["少于 10 种","至少 10 种"],
-  T_has_demo:["不提供","提供"], platform_mac:["不支持","支持"],platform_linux:["不支持","支持"]
+  release_year:Object.fromEntries(Object.keys(m.year).map(k=>[k,k])),
+  T_release_month:Object.fromEntries(Object.keys(m.month).map(k=>[k,k+" 月"])),
+  fg_early_access:{0:"否",1:"是","":"未知（按无记录处理）"}
 };
+for (const k of m.flags) options[k]=["否","是"];
+function addField(parent,key){
+  const label=document.createElement("label");
+  label.textContent=inputLabels[key];
+  const area=["fg_languages","fg_genres","fg_tags5"].includes(key);
+  const field=document.createElement(options[key]?"select":area?"textarea":"input");
+  field.name=key;
+  if(options[key]) for(const [k,v] of Object.entries(options[key])) field.add(new Option(v,k));
+  if(area){field.rows=key==="fg_languages"?3:2;label.className="wide";field.spellcheck=false;}
+  if(key==="fg_final_usd" || key==="fg_audio_count") field.inputMode=key==="fg_final_usd"?"decimal":"numeric";
+  label.append(field);parent.append(label);
+}
 const cards = m.examples.map((ex,i)=>{
   const card=document.createElement("article");
-  card.innerHTML='<h2>方案'+(i?"二":"一")+'</h2><div class="score"><strong></strong>达到 90% 好评率的概率</div><div class="track"><i></i></div><p class="support"></p><form></form>';
+  card.innerHTML='<div class="head"><h2>方案'+(i?"二":"一")+'</h2><span></span></div>'+
+    '<div class="score"><strong></strong>好评率达到 90% 的估计概率</div><div class="track"><i></i></div>'+
+    '<p class="sub"></p><p class="support"></p><div class="warn" role="alert"></div><form></form>';
   const form=card.querySelector("form");
-  for(const [key,title] of Object.entries(names)){
-    const label=document.createElement("label"), field=document.createElement("select");
-    label.textContent=title; field.name=key;
-    for(const k of Object.keys(m.weights[key])) field.add(new Option(labels[key]?.[k]??k,k));
-    label.append(field); form.append(label);
-  }
-  form.onchange=update;
+  form.onsubmit=e=>e.preventDefault();
+  const actions=document.createElement("div");actions.className="wide presets";
+  actions.textContent="语言示例";
+  m.examples.forEach((example,j)=>{
+    const b=document.createElement("button");b.type="button";b.textContent=j?"10 种":"3 种";
+    b.onclick=()=>{form.elements.fg_languages.value=example.fg_languages; update();};actions.append(b);
+  });
+  form.append(actions);
+  addField(form,"fg_languages");
+  for(const k of ["release_year","T_release_month","fg_any_multi","T_has_demo","T_price_bin","fg_final_usd"]) addField(form,k);
+  const details=document.createElement("details");
+  details.innerHTML='<summary>类型、标签、玩法与厂商</summary><div class="more"></div><p class="fields">语言、细分类型和标签使用 Steam 英文名称。未收录的名称不加单独权重，语言仍计入总数。厂商按完整名称匹配。</p>';
+  form.append(details);
+  for (const k of Object.keys(inputLabels)) if(!form.elements[k]) addField(details.querySelector(".more"),k);
+  form.oninput=e=>{
+    const field=e.target;
+    if(field.name==="fg_any_multi" && field.value==="0")
+      for(const k of ["fg_coop","fg_online_coop","fg_online_pvp"]) form.elements[k].value="0";
+    if(["fg_coop","fg_online_coop","fg_online_pvp"].includes(field.name) && field.value==="1")
+      form.elements.fg_any_multi.value="1";
+    update();
+  };
   el(".cols").append(card);
   return {card,form};
 });
 function row(i){return Object.fromEntries(new FormData(cards[i].form));}
-function fill(i,values){for(const k of m.fields) cards[i].form.elements[k].value=values[k];}
+function fill(i,values){for(const k of Object.keys(inputLabels)) cards[i].form.elements[k].value=values[k];}
 function update(){
   const results=cards.map(({card},i)=>{
-    const r=SteamLensC.predict(row(i));
-    card.querySelector("strong").textContent=pct(r.probability);
-    card.querySelector("i").style.width=pct(r.probability);
-    const info=card.querySelector(".support");
-    info.textContent="训练集匹配 "+r.matched_n+" 款"+(r.sparse?" · 样本不足，仅供参考":"");
-    info.classList.toggle("sparse",r.sparse);
-    return r;
+    const message=card.querySelector(".warn");
+    message.textContent="";
+    try{
+      const r=SteamLensCourse.predict(row(i));
+      card.querySelector("strong").textContent=pct(r.probability);
+      card.querySelector("i").style.width=pct(r.probability);
+      card.querySelector(".head span").textContent=r.lang_count+" 种语言";
+      card.querySelector(".sub").textContent=(r.out_of_range?"好评率预测超界，谨慎解读":"预测好评率 "+r.score.toFixed(2)+"%")+
+        (r.prediction?"　·　进入复查名单":"　·　未进入复查名单");
+      const info=card.querySelector(".support");
+      info.textContent="八项匹配 "+r.matched_n+" 款"+(r.sparse?"（样本少）":"")+
+        (r.known_publisher?" · 有发行商记录":" · 无发行商记录")+(r.price_imputed?" · 展示价取档内中位数":"");
+      info.classList.toggle("sparse",r.sparse);
+      return r;
+    }catch(e){
+      card.querySelector("strong").textContent="—";
+      card.querySelector("i").style.width="0%";
+      for(const sel of [".head span",".sub",".support"]) card.querySelector(sel).textContent="";
+      message.textContent=Object.entries(inputLabels).reduce((s,[k,title])=>s.replaceAll(k,title),e.message);
+      return null;
+    }
   });
-  const diff=100*(results[1].probability-results[0].probability);
   const summary=el(".difference");
-  summary.textContent="方案二与方案一的估计概率之差　";
+  if(results.includes(null)){summary.textContent="请修正输入后再比较。";return;}
+  const diff=100*(results[1].probability-results[0].probability);
+  summary.textContent="达标概率差（方案二减方案一）　";
   const value=document.createElement("strong");
   value.textContent=(diff>0?"+":"")+diff.toFixed(2)+" 个百分点";
   summary.append(value);
-  if(results.some(r=>r.sparse))summary.append("　至少一组匹配不足 "+m.min_support+" 款，差异需谨慎解读。");
+  if(results.some(r=>r.sparse))summary.append("　至少一组匹配不足 10 款，仅供参考。");
 }
 el("#copy").onclick=()=>{fill(1,row(0));update();};
 el("#reset").onclick=()=>{m.examples.forEach((ex,i)=>fill(i,ex));update();};
@@ -105,8 +178,10 @@ function metrics(section,items){
 }
 metrics("#analysis",{"样本游戏":o.n,"达标游戏":o.high,"评测量中位数":o.reviews_median,"秩相关":o.spearman.toFixed(4)});
 el("#finding").textContent="高口碑游戏中有 "+o.high_low+" 款的评测量低于中位数，占 "+pct(o.high_low/o.high)+"。评测量只近似表示讨论度，无法直接衡量商店曝光。";
-metrics("#validation",{"测试 AUC":v.auc.toFixed(4),"精确率":pct(v.precision),"召回率":pct(v.recall),"F1":v.f1.toFixed(4)});
-el("#limits").textContent="M2 的分类阈值为 "+m.threshold+"，在测试集中找出 "+v.tp+" 款达标游戏，误报 "+v.fp+" 款，漏掉 "+v.fn+" 款。筛选结果仅适合进一步复查，不能用来断言游戏会获得高口碑。";
+metrics("#validation",{"测试 AUC":v.AUC.toFixed(4),"精确率":pct(v.Precision),"召回率":pct(v.Recall),"F1":v.F1.toFixed(4)});
+el("#limits").textContent="课内扩展标签混合模型使用 5,289 款训练游戏。测试集共 "+v.n+" 款，入选 "+(v.TP+v.FP)+" 款，其中 "+v.TP+" 款实际达标。";
+for (const k of ["TP","FP","FN","TN"]) el("#"+k.toLowerCase()).textContent=v[k]+" 款";
+el("#calibration").textContent="预测好评率是好评占全部评测的估计比例。达标概率是用训练集五折预测和 Logistic 回归换算的，表示好评率达到 90% 的可能性。复查界线为预测好评率 "+m.score_cut+"%，对应达标概率约 "+pct(m.threshold)+"，按未舍入值判断。";
 const charts={
   analysis:[
     ["06_attention_rating","口碑与关注度","橙色点表示好评率达标、评测量低于中位数的游戏。"],
@@ -115,15 +190,6 @@ const charts={
     ["03_language_play","语言与玩法","两种玩法中多语言组达标比例都更高，尚未调整其他条件。"],
     ["04_genre_price","类型与价格","箱体显示中间一半游戏的好评率范围。"],
     ["05_review_scales","评测量变换","对数尺度压缩了少数热门作品带来的长尾。"],
-    ["11_odds_ratios","模型系数","横线为优势比的近似 95% 置信区间。优势的相对变化不能直接当作概率增幅。"],
-    ["12_scenario_probabilities","固定方案示例","本图是报告中的固定示例，互动计算请回到方案对比。"],
-    ["13_sensitivity","稳健性分析","只保留至少 500 条评测的作品时，语言组的优势比接近 1。"]
-  ],
-  validation:[
-    ["08_confusion_matrices","混淆矩阵","调低阈值增加了召回，也增加了误报。"],
-    ["07_threshold_selection","训练集阈值选择","在训练集内做五折验证，用折外概率选择 F1 最大的阈值。"],
-    ["09_roc","ROC 曲线","两个橙点属于同一条 ROC 曲线，改阈值不会改变 AUC。"],
-    ["10_probability_calibration","概率校准","高概率档的样本很少，留意每档的样本数。"]
   ]
 };
 const chart=el("#chart");
@@ -133,8 +199,8 @@ document.querySelectorAll("nav button").forEach(button=>button.onclick=()=>{
     b.setAttribute("aria-pressed",String(b===button));
     el("#"+b.getAttribute("aria-controls")).hidden=b!==button;
   });
-  el("#gallery").hidden=id==="compare";
-  if(id==="compare")return;
+  el("#gallery").hidden=id!=="analysis";
+  if(id!=="analysis")return;
   chart.replaceChildren();
   charts[id].forEach(([,name],i)=>chart.add(new Option(name,i)));
   chart.onchange=()=>{

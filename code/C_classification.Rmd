@@ -1126,6 +1126,8 @@ show_tab(transmute(joint, 玩法 = play, 语言 = lang,
 
 # 模型封装与系统接入
 
+以下是初始模型 M2 的复现记录。D 的系统只接入课内优化版，详见 `docs/C_交接说明.md`。
+
 ## 把训练好的模型变成可调用的计算规则
 
 课件 s2 第 55 页讲对象结构，s9 第 37 页讲虚拟变量，s10 第 16 页给出从线性预测值到概率的公式。下面把三点合起来。M2 只有主效应，所以每个输入取值都可对应一个对数优势贡献。把八项贡献加到截距上，再作一次逆 logit，便能在系统里复现 `glm` 的预测。
@@ -1229,7 +1231,7 @@ writeLines(paste0("globalThis.SteamLensCData = ", js, ";"),
            "models/C_payload.js", useBytes = TRUE)
 ```
 
-打开 `code/C_panel.html` 可以比较两套方案并查看模型依据。D 如果已有表单，也可以直接按顺序加载 `models/C_payload.js` 与 `code/C_predict.js`，再传入单行对象调用 `SteamLensC.predict(row)`。两个入口只读取约定字段，概率和阈值保持 0 到 1。浏览器端的版本号、参考结果和错误处理见 `docs/C_交接说明.md`。这一步提供口碑模块，不调用 AI，也不会修改其他组员的代码。
+初始模型的对照页面保存在 `code/C_M2_panel.html`，配套的参数、调用方式和验算方案见 `docs/C_M2_历史说明.md`。D 的系统使用 `code/C_panel.html`，该页面读取独立的课内优化版参数，重新渲染本文不会替换它们。
 
 
 # 结论与复现信息

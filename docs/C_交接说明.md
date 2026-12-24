@@ -1,108 +1,103 @@
-# C → D｜玩家口碑模型接入说明
+# C → D ｜ 课内优化版口碑模型
 
-**先试一遍。** 在仓库中直接打开 [口碑对比页](../code/C_panel.html)，不需要安装 R 或联网。初始方案应显示 **18.04% 和 21.01%**。点“把方案一复制到方案二”，差值应归零，再点“恢复示例”。页面另有口碑分析和模型评价两个标签，可查看完整的 13 张图。
+**解压整个文件夹后，双击 [code/C_panel.html](../code/C_panel.html)。** 无需联网、安装 R 或重新训练。示例应显示 **24.81% 和 26.82%**。点击“把方案一复制到方案二”，差值应变成 0.00 个百分点。点击“恢复示例”即可重置。
 
-模型 `C-M2-v1` 使用 A 冻结的 `v1.0-20261222` 数据，训练 5,289 款，留出 1,325 款。预测的是**好评率达到 90% 的估计概率**。页面优先展示概率和匹配数。分类阈值 0.21 只决定是否进入复查名单。
+系统只接入 `C-course-broad-v1`。它使用课内扩展标签线性混合模型（`broad`），按发行商设随机截距。页面、R 和 JavaScript 共用同一组参数与换算规则。需要展示给用户的是 **好评率达到 90% 的估计概率**。
 
-## 选择接入方式
+## 任选一种接入方式
 
-| 已有环境 | 需要的文件 | 怎么用 |
-|---|---|---|
-| R 或 Shiny 后端 | [C_predict.R](../code/C_predict.R)、[C_model.rds](../models/C_model.rds) | 启动时读一次模型，每次传一个数据框，可一次传两行 |
-| 已有网页表单 | [C_payload.js](../models/C_payload.js)、[C_predict.js](../code/C_predict.js) | 按左栏文件顺序加载，调用 `SteamLensC.predict(row)`，无第三方依赖 |
-| 需要完整口碑页面 | 上面两份 JS、[C_panel.html](../code/C_panel.html)、[figures/C](../figures/C/) | 保持仓库目录层次，可作为独立网页或 iframe 嵌入。若主表单要联动结果，优先直接调用函数 |
+| D 现有系统 | 使用方法 |
+| --- | --- |
+| 直接演示或嵌入页面 | 保留交接包的目录结构，打开或用 iframe 嵌入 [C_panel.html](../code/C_panel.html)。页面自带两套可改的方案、口碑分析和模型评价。 |
+| 已有网页或前端表单 | 按顺序载入 [参数](../models/C_course_data.js) 和 [预测函数](../code/C_course.js)，每套方案调用一次 `SteamLensCourse.predict(row)`。 |
+| R 或 Shiny | 用 [C_course.R](../code/C_course.R) 读取 [C_course.rds](../models/C_course.rds)。启动时只读一次，`predict_course(plans, m)` 可以一次计算多套方案。 |
 
-以上方案都不需要重新训练。R 和网页模型来自同一次 [C_classification.Rmd](../code/C_classification.Rmd) 渲染。更新时请将配套文件一起替换。
+### 网页调用
 
-## R 最小示例
-
-以下代码从 SteamLens 仓库根目录运行，仅需基础 R。`C_model.rds` 是包含系数、类别映射、阈值和训练样本匹配计数的列表，用专用函数读取。不要对列表直接调用 `predict.glm()`。
-
-```r
-source("code/C_predict.R", encoding = "UTF-8")
-model_c <- load_c_model("models/C_model.rds")
-plans <- data.frame(
-  release_year = 2018L, genre_cluster = "action_arcade",
-  T_price_bin = "2_10_to_20", fg_lang_ge10 = c(0L, 1L),
-  fg_any_multi = 1L, T_has_demo = 0L, platform_mac = 0L, platform_linux = 0L
-)
-result <- predict_reputation(plans, model_c)
-print(result)
-stopifnot(max(abs(result$probability - c(0.180422361482, 0.210057757311))) < 1e-9,
-          all(result$prediction == c(0L, 1L)),
-          all(result$matched_n == c(32L, 8L)), all(result$sparse == c(FALSE, TRUE)))
-```
-
-如果已经用 A 的表单映射，直接传返回的 19 列数据框，函数只取必需的八列。以下接续上段。A 的映射接受 `price_bin`、`any_multi` 等参数，输出时会转成下表中的正式列名。请显式提供参照年份，检查原始输入后再转换，避免年份被取整或缺项被自动当成否。
-
-```r
-source("code/A_utils.R", encoding = "UTF-8")
-form_a <- map_form_to_model_input(
-  genre_cluster = "action_arcade", price_bin = "2_10_to_20",
-  any_multi = 1, lang_ge10 = 0, release_year = 2018,
-  has_demo = 0, platform_mac = 0, platform_linux = 0
-)
-one <- predict_reputation(form_a, model_c)
-stopifnot(abs(one$probability - result$probability[1]) < 1e-12)
-```
-
-在 Shiny 中把 `model_c` 放在应用启动阶段。表单变动后调用 `predict_reputation()`，用 `tryCatch()` 将错误转成输入提示。先清空上一次结果，出错时停止本次建议生成。
-
-## JavaScript 最小示例
-
-下列路径相对于仓库根目录的网页。若页面在 `code/`，用 `../models/C_payload.js` 和 `C_predict.js`。网页需要这两个经典脚本依序执行，不要加 `async`。
+下列路径相对于交接包根目录。若网页放在 `code/`，参照对比页使用 `../models/C_course_data.js` 和 `C_course.js`。两个脚本按顺序载入。
 
 ```html
-<script src="models/C_payload.js"></script>
-<script src="code/C_predict.js"></script>
+<script src="models/C_course_data.js"></script>
+<script src="code/C_course.js"></script>
 <script>
-  const dataC = globalThis.SteamLensCData;
-  const rows = dataC.examples;
-  const predictions = rows.map(row => SteamLensC.predict(row));
-  console.table(predictions);
-  predictions.forEach((r, i) => {
-    const ref = dataC.expected[i];
-    if (Math.abs(r.probability - ref.probability) > 1e-9 ||
-        r.prediction !== ref.prediction || r.matched_n !== ref.matched_n ||
-        r.sparse !== ref.sparse) throw new Error("C 模型验算失败");
-  });
+  const plans = SteamLensCourseData.examples;
+  const results = plans.map(row => SteamLensCourse.predict(row));
+  console.table(results);
+  const difference = 100 * (results[1].probability - results[0].probability);
+  console.log(difference.toFixed(2) + " 个百分点");
 </script>
 ```
 
-接真实表单时，把 `rows` 替换为两行满足下表约定的对象。`SteamLensCData.evaluation` 提供测试集指标，`SteamLensCData.overview` 提供全样本口碑概览。计算两套方案的百分点差用 `100 * (p2 - p1)`，最后再格式化。不要用屏幕上已舍入的百分数相减。
+### R 或 Shiny 调用
 
-## 输入字段与校验
+从包含 `code/` 和 `models/` 的目录运行。仅需基础 R。
 
-每个方案都要传全八项。建议开关传整数 0 或 1，年份传整数。也支持对应字符串。仅改变语言组时，若主系统还维护 `fg_lang_count`，要同步改变，避免 A 和 C 使用的条件互相冲突。
+```r
+source("code/C_course.R", encoding = "UTF-8")
+m <- load_course_model("models/C_course.rds")
+plans <- m$examples
+result <- predict_course(plans, m)
+print(result)
+stopifnot(max(abs(result$probability - c(0.248112117607, 0.268191685171))) < 1e-8)
+```
 
-| 字段 | 可用值 |
-|---|---|
-| `release_year` | 2015 到 2024 的历史参照年份，不能把当前年份静默替换为 2024 |
-| `genre_cluster` | `action_arcade`、`casual_puzzle`、`other`、`rpg_adventure`、`strategy_sim` |
-| `T_price_bin` | `0_under_5`、`1_5_to_10`、`2_10_to_20`、`3_20_to_30`、`4_30_plus` |
-| `fg_lang_ge10` | 1 表示至少 10 种语言，0 表示少于 10 种 |
-| `fg_any_multi` | 多人或合作玩法任一存在为 1，否则为 0 |
-| `T_has_demo` | 有试玩版为 1，否则为 0 |
-| `platform_mac`、`platform_linux` | 分别表示是否支持 Mac、Linux，支持为 1 |
+正式表单请用真实输入替换示例。每次计算前清空上次结果。字段缺失、语言数量冲突、月份或年份越界等会报错。网页用 `try/catch`，Shiny 用 `tryCatch()` 显示提示并暂停生成本次建议。不要以示例概率替代缺失结果。
 
-R 返回与输入同序的数据框，JS 每次返回一个对象。缺列、空值、未知类型或超范围等都会报错。R 整批拒绝非法输入，JS 单行抛错。不要用 0、旧结果或模拟概率兜底。
+## 和 A 的表单对接
 
-## B、C、D 可共用的验算方案
+A 的 19 列表单需要再提供 **4 项**，另有 2 个可选名称。直接用完整主表时这些字段已有。调用 A 的映射时要显式传入发行月份、合作开关、配音数等实际选项。只知道“至少 10 种语言”无法还原具体语种。
 
-两组均为 **2018 年、动作街机、10 至 20 美元、多人或合作、无试玩版、不支持 Mac 和 Linux**。唯一变化是语言组。示例是给联调使用的历史参照设定，尚未与 B 的实际接口核对。
+| 新增字段 | 填法 |
+| --- | --- |
+| `fg_languages` | 1 至 103 个不重复语种，用竖线分隔，例如 `English\|German\|French`。自动计算数量和语言组。 |
+| `fg_genres` | 英文逗号分隔的细分类型，例如 `Action,Indie`。确实未知可传空字符串，保留缺失标记。 |
+| `fg_tags5` | 至多 5 项商店标签，用竖线分隔。无标签传空字符串。 |
+| `fg_zh_cn_audio` | 是否提供简体中文配音，0 或 1。选 1 时须包含 `Simplified Chinese` 且配音数至少为 1。 |
+| `fg_publishers`、`fg_developers` | 可选。完整名称与商店记录一致，区分大小写和顺序。未见或空白发行商的随机截距为 0。两个非空名称完全相同才算自行发行。 |
 
-| 语言组 | probability | threshold | prediction | matched_n | sparse |
-|---|---:|---:|---:|---:|---|
-| 少于 10 种 | 0.180422361482 | 0.21 | 0 | 32 | FALSE |
-| 至少 10 种 | 0.210057757311 | 0.21 | 1 | 8 | TRUE |
+以下示例接在 R 示例后，演示如何将 A 的表单补充为第一套方案。完整项目中的 `map_form_to_model_input()` 可替代下方的 `form_a`。
 
-- `probability` 在 0 到 1 之间。转成百分比显示，示例两组相差 **2.96 个百分点**。输出单位和概率含义要一起传给 AI。
-- `prediction` 等于未舍入的 `probability >= threshold` 的 0/1 结果。第二组刚好略高于阈值，不能用“成为爆款”“肯定高口碑”等表述。
-- `matched_n` 仅指训练集中八列完全匹配的行数，无放宽条件。与 A 的相似查询计数可能不同。`sparse` 在不足 10 款时为真，0 款也会返回模型估计。请标注“样本不足，仅供参考”，不要说这一组有足够同类案例支撑。
-- 历史游戏可能在走红后才补充语言，模型不识别因果。示例可写成“两个方案达到 90% 好评率的估计概率分别为 18.04% 和 21.01%。第二组只有 8 款完全匹配的训练游戏，建议结合目标地区的试玩反馈核实需求。”
+```r
+form_a <- data.frame(
+  release_year=2018, T_release_month=6, genre_cluster="action_arcade",
+  T_price_bin="2_10_to_20", fg_final_usd=14.99, fg_lang_ge10=0,
+  fg_any_multi=1, fg_coop=0, fg_online_coop=0, fg_online_pvp=1,
+  T_has_demo=0, platform_mac=0, platform_linux=0, fg_early_access=0,
+  fg_audio_count=1
+)
+plan <- transform(form_a, fg_languages="English|German|French",
+  fg_genres="Action,Indie", fg_tags5="Action|Multiplayer|Arcade|2D|Shooter",
+  fg_zh_cn_audio=0)
+predict_course(plan, m)
+```
 
-## 页面验收和更新
+- 参照年份为 2015 至 2024，月份为 1 至 12。类型组和价格档沿用 A 的取值，可从 `m$clusters`、`names(m$bin)` 或网页下拉框查看。类型组用于统计匹配数。预测使用细分类型。
+- 玩法、平台、试玩版、抢先体验等开关传 0 或 1。`fg_early_access` 未知时显式传 NA 或空字符串，沿用训练时的无记录处理。非多人游戏不能勾选合作、在线合作或在线对战。
+- 配音语言数在 0 和总语言数之间。展示价以美元为单位，支持 0.49 至 89.99。展示价缺失时使用相应价格档的训练集中位数，并返回 `price_imputed=true`。价格档和可能含折扣的展示价是两个字段。
+- 语种、细分类型、标签按英文名称匹配。词表外的条目没有单独权重，语种仍计入总数。可以在 `SteamLensCourseData` 中查看 `language`、`genre`、`tag` 的键。若另传 `fg_lang_ge10`、`fg_lang_count`、`fg_zh_cn`，须与语言列表同步。
+- 不使用评测数、好差评数、实际好评率或达标标签作预测输入。
 
-1. 用上表复算，未格式化的概率容差取 `1e-9`。测试非法年份 2026、遗漏玩法、语言组传 2，均应提示修正。将方案复制后，页面差值应为 0。
-2. 对照测试集结果。AUC 为 0.6331，阈值 0.21 下精确率 30.10%、召回率 68.67%、F1 为 0.4185，TP / FP / FN / TN 为 217 / 504 / 99 / 505。区分能力有限，概率只供发行调研参考。
-3. 需要重新生成时，在根目录执行 `rmarkdown::render("code/C_classification.Rmd", output_dir = "local")`，先以 `dir.create("local", showWarnings = FALSE)` 创建本地预览目录。Rmd 包含依赖清单和一致性检查。不要改动 A 的划分或单独改 JS 系数。若调整字段、阈值、模型结构或冻结版本，同步更新版本标识、页面和本说明，并重新验算。
+## 验算和展示
+
+示例固定 2018 年 6 月、动作街机、多人在线对战、展示价 14.99 美元、无试玩版、无 Mac 或 Linux 支持、无发行商记录。第二套方案在原有英、德、法之外增加西班牙语（西班牙）、俄语、简体中文、日语、意大利语、葡萄牙语（巴西）和韩语。其他条件相同。
+
+| 方案 | 预测好评率 `score` | 达标概率 `probability` | 复查 `prediction` | 八项匹配数 |
+| --- | ---: | ---: | ---: | ---: |
+| 3 种语言 | 81.236784% | 0.248112117607 | 0 | 32 |
+| 10 种语言 | 81.998707% | 0.268191685171 | 1 | 8 |
+
+**推荐给页面和 AI 的表述**　这两套方案达到 90% 好评率的估计概率分别约为 24.81% 和 26.82%，相差 2.01 个百分点。第二套方案只有 8 款游戏在八项基础条件上匹配，且没有发行商历史记录。单凭这个差异无法判断本地化会提高好评率，建议结合目标地区的试玩反馈判断。
+
+- `score` 是混合模型在百分制上的原始预测。达到 `score_cut=81.4` 分进入复查名单。线性模型可能越出 0 至 100，此时 `out_of_range=true`，不要把越界分数显示为有效好评率。
+- `probability` 为 0 至 1 的达标概率。按 5,289 款训练游戏各自的五折折外分数，用一元 Logistic 回归换算。R 的公式为 `plogis(m$calibration[1] + m$calibration[2] * score)`。换算单调递增，81.4 分对应 `threshold` 约 0.25232746。按未舍入分数判断，入选只表示值得复查。
+- `known_publisher` 表示训练集是否有同名发行商。`matched_n` 统计训练集内年份、类型组、价格档、语言组、多人、试玩版、Mac 和 Linux 完全匹配的数量。少于 10 款时 `sparse=true`，提示“样本不足，仅供参考”。它和 A 的相似游戏查询采用不同的匹配规则。
+- 原有 1,325 款测试游戏中，226 款命中、297 款误报、90 款漏报、712 款正确排除。AUC 为 0.7611，F1 为 0.5387，精确率为 43.21%，召回率为 71.52%。换算后 Brier 分数为 0.1512，恒用训练达标率为 0.1816，分数越低越好。此方案在多次比较中选作演示，测试集已经查看过，指标仅供参考。
+- 可选自检命令为 `Rscript --vanilla code/C_course_selftest.R` 或 `node code/C_course_test.js`。打开网页不需要这些工具。
+
+数据版本为 v1.0-20261222。成员 A 冻结数据与划分，成员 C 训练口碑模型，AI 辅助编写交接材料及一致性检查。保留 [Fronkon Games 许可](../data/FronkonGames-LICENSE.txt)。
+
+## 来源、许可和加工
+
+1. [SteamForecast (2026), Steam Launch Lever Panel — 2026](https://huggingface.co/datasets/steamforecast/steam-launch-lever-panel-2026)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。沿用商店特征，去除估算营收字段。源面板只收录可推算正收入的作品。
+2. [The Game Census (thegamecensus.com)](https://thegamecensus.com/data)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。按 AppID 与前一来源一对一关联，保留两者发行日期相同、2015—2024 年发行、在 Census 中非免费的游戏。累计正负评测相加得到评测量，并计算好评率及二分类标签。
+3. [Fronkon Games / Martin Bustos, Steam Games Dataset，固定版本](https://huggingface.co/datasets/FronkonGames/steam-games-dataset/tree/3465405ac8e9d9761f886a9163c16d84973791f9)，[MIT 许可文本](../data/FronkonGames-LICENSE.txt)。从 156,468 个唯一 AppID 中按键补入商店字段，整理语言列表、编码玩法和类型、标记跨源差异。另按年份及正展示价筛选参照表。
