@@ -1,0 +1,11 @@
+# 在实验目录内重新训练时生成，不覆盖 results 下的复核材料。
+02_course/**/*.csv
+02_course/**/*.rds
+02_course/**/*.log
+02_course/**/*.png
+02_course/**/*.html
+03_extra/**/*.csv
+03_extra/**/*.rds
+03_extra/**/*.joblib
+03_extra/**/*.html
+__pycache__/

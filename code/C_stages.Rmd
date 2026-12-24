@@ -1,0 +1,146 @@
+---
+title: "SteamLens ｜ 高口碑游戏能筛得多准？"
+subtitle: "成员 C · 玩家口碑分类的三阶段比较"
+lang: zh-CN
+output:
+  html_document:
+    self_contained: true
+    theme: null
+    mathjax: null
+    highlight: null
+---
+
+<style>
+body{max-width:1020px;margin:32px auto;padding:0 4%;font:16px/1.85 "Microsoft YaHei","PingFang SC",sans-serif;color:#193448;background:#fff}
+h1,h2,h3{line-height:1.45}h1{font-size:26px;border-top:3px solid #097766;padding-top:20px;margin-top:40px}
+h1.title{font-size:32px;border:0;margin-bottom:4px}h2{font-size:20px;margin-top:30px}h3{font-size:17px}
+.subtitle,small{color:#577182}strong,a{color:#066d64}blockquote{background:#eff8f6;padding:14px 22px;margin:20px 0;border-left:4px solid #08786b}
+table{width:100%;font-size:14px;border-collapse:collapse;line-height:1.6;font-variant-numeric:tabular-nums}
+th,td{padding:8px;border-bottom:1px solid #dde7ec}th{color:#fff;background:#183950}tr:nth-child(even){background:#f4f7fa}
+img{max-width:100%}pre{overflow:auto;padding:15px;background:#edf5f6}summary{cursor:pointer;color:#006f64}
+@media(max-width:760px){table{display:block;overflow:auto}td,th{white-space:nowrap}}@media print{tr,figure,blockquote{break-inside:avoid}h1,h2{break-after:avoid}}
+</style>
+
+```{r init, include=FALSE}
+root <- normalizePath(if (file.exists("code/C_stages/verify.R")) "." else "..", winslash="/")
+knitr::opts_knit$set(root.dir=root)
+knitr::opts_chunk$set(echo=FALSE,message=FALSE,warning=TRUE)
+```
+
+```{r recompute, include=FALSE}
+source("code/C_stages/verify.R",encoding="UTF-8")
+tab <- function(df) knitr::kable(df,format="html",row.names=FALSE,escape=TRUE)
+summ <- function(nm,v){
+ data.frame(方案=nm,AUC=sprintf("%.4f",v[,"AUC"]),F1=sprintf("%.4f",v[,"F1"]),
+            精确率=sprintf("%.2f%%",100*v[,"Precision"]),召回率=sprintf("%.2f%%",100*v[,"Recall"]),
+            命中=v[,"TP"],误报=v[,"FP"],漏报=v[,"FN"],正确排除=v[,"TN"])
+}
+```
+
+> **课内优化让名单更准，课外优化让排名靠前的游戏更值得优先复查。** 在相同的 1,325 款游戏上，课内扩展标签模型比初始模型少误报 207 款，多命中 9 款。课外 LightGBM 的 AUC 最高，但在各自预先选定的阈值下，其 F1 与课内方案几乎持平。
+
+```{r overview}
+tab(summ(stage,results))
+```
+
+AUC 衡量模型把达标游戏排在未达标游戏前面的能力。精确率回答“入选游戏里有多少真的达标”，召回率回答“所有达标游戏里找回了多少”。F1 是两者的调和平均数，等于两倍命中数除以候选数与实际达标数之和。下文所有测试结果都使用同一份划分。
+
+# 一　初始结果 ｜ 721 款候选中，504 款没有达标
+
+**研究问题。** 支持至少 10 种语言的付费游戏是否更常达到 90% 好评率？这种关联在多人游戏中是否更强？如果只知道商店属性，能否筛出适合进一步研究的高口碑案例？
+
+成员 A 固定了 2015—2024 年的 6,614 款付费游戏，按玩法、语言分组和是否达标分层。训练集 5,289 款，测试集 1,325 款，其中 316 款达标，占 23.85%。不拼接有重叠的参照表。评测总数、好差评数、好评率及其派生标签均不作为本款游戏的预测输入。AppID 只用于关联和划分，排序同分时用来固定先后顺序。
+
+## 关联能解释到什么程度
+
+初始模型 M2 是二项 Logistic 回归，使用发行年份、类型、价格档、多语言组、多人玩法、试玩版及 Mac、Linux 支持。保持其余变量不变，至少 10 种语言组的达标优势比为 **1.208**，常规 95% 置信区间为 [1.037, 1.407]。优势指达标概率除以未达标概率。优势增加约 20.8% 并不意味着达标概率增加 20.8 个百分点。
+
+以原网页的 2018 年动作街机多人游戏为例，固定其他条件，切换语言组后估计达标概率从 18.04% 变为 21.01%，相差约 2.97 个百分点。额外加入“语言组 × 多人玩法”的交互项后，训练集 Wald 检验 p = 0.9773。现有数据不足以说明多人玩法会强化语言组和高口碑之间的关联。全样本评测量与好评率的 Spearman 相关系数为 0.2705，讨论多与评价好应分别衡量。
+
+## 为什么初始 F1 只有 0.4185
+
+0.21 是训练集五折折外预测选出的概率阈值。默认 0.50 只命中 5 款，漏掉 311 款，F1 为 0.0309。降至 0.21 能找回 217 款，但 1,009 款未达标游戏中有 504 款也入选。精确率只有 30.10%，限制了 F1。即使把所有游戏都列入候选，F1 也有 0.3851，说明初始筛选的增益有限。
+
+# 二　课内优化 ｜ 哪些改动真正减少了误报
+
+```{r course}
+l <- evidence("course/logistic_test")
+a <- evidence("course/adjusted_scores")
+cols <- colnames(results)
+v <- rbind(l[match(c("cubic","attributes","full","forward"),l$model),cols],
+           a[match(c("clean_tags_ols","clean_tags_pub"),a$model),cols],
+           all_scores[c("odds","broad"),cols])
+tab(summ(c("语种数三次项","增加细分属性","再加商店标签","逐步 Logistic","连续好评率线性回归","加发行商随机截距","课内复核训练首选","扩展至 101 个标签"),v))
+```
+
+**增加有效信息更有帮助。** 语种数三次项没有改善 F1。增加语音支持、在线合作、具体语种与细分类型后，F1 达到 0.4684，再加入内容标签达到 0.4782。逐步回归按 AIC 将参数从 117 个减至 86 个，测试 F1 回落至 0.4717。其价值主要在简化模型。
+
+**同一发行商的其他作品提供了额外线索。** 直接把好评率分成两类会把 89% 和 35% 都归到未达标组。先拟合连续好评率能保留这种差别。在相同精简属性下，加入发行商随机截距后，AUC 从 0.7158 提至 0.7520，F1 从 0.4765 到 0.5174。模型会参考同一发行商在训练集中的其他作品，样本少的发行商估计更靠近总体水平，未见发行商只用共同属性。
+
+**最后一步同时改变了多项输入。** 增加展示价及二次项、语种与玩法的互动、语音与发行关系等，再将标签从 51 列扩到 101 列。标签在各训练折内选取，要求至少出现 50 次，并排除部分直接带声誉判断的词。相对第一轮发行商模型，命中从 215 到 226，误报从 300 到 297。增益不能全部归给标签数量。
+
+**选择过程。** 课内第二轮根据训练折外 F1 选中了对好评率做 logit 变换、把开发团队分在发行商之下的混合模型。其测试 F1 为 0.5072。扩展标签方案是查看各候选测试结果后注意到的较好例子。三个训练分折中，它的平均 F1 为 0.5024，高于前一版的 0.4922，但低于训练首选的 0.5176。不能把 0.5387 当作新数据上的保证。
+
+## 阈值还能改善多少
+
+扩展模型预测的是连续好评率。首轮五折训练每隔 0.1 分搜索一次，选出 **81.4 分** 作为候选门槛。实际好评率必须达到 **90%** 才算命中。81.4 不能解释为达标概率。课件第 10 章第 26 页给出的规则在训练折外计算，随后固定到测试集。
+
+```{r thresholds}
+tc <- subset(evidence("course/comparison"),model=="broad")
+ii <- match(c("original","F1","cost_1_1","cost_1_2","pooled_F1"),tc$rule)
+tab(data.frame(训练选点规则=c("原网格最大 F1","精确最大 F1、ROC 最近点、约登指数","误报漏报等价","漏报代价加倍","三次五折合并最大 F1"),
+               分界=sprintf("%.4f",tc$cut[ii]),测试F1=sprintf("%.4f",tc$F1[ii]),
+               命中=tc$TP[ii],误报=tc$FP[ii],漏报=tc$FN[ii]))
+```
+
+精确搜索与两种 ROC 规则在首轮恰好一致，只比原网格多 1 次误报。合并三次五折后把分界降至约 80.71 分，多找回 7 款，也多误报 41 款。阈值改变入选范围，无法改变游戏之间的排序。
+
+# 三　课外优化 ｜ 排序更准，F1 为什么没有继续提高
+
+先用带惩罚的 Logistic 回归压低稀疏厂商变量引起的波动，再比较岭回归、字符文本特征、极端随机树、梯度提升树和组合模型。前期岭 Logistic 是单独的一轮对照。后续 10 个候选使用同样三组五折训练划分，合并折外预测选阈值，按训练 F1 选择 LightGBM 回归，训练 F1 为 0.5355。
+
+```{r extra}
+id <- c("Studio",locked$model)
+labels <- c(Studio="前期岭 Logistic",gb_cont="LightGBM 回归",blend="加入分类得分的融合",
+ gb_binary="LightGBM 分类",mix="三模型加权",ridge_all="加权岭回归",trees="极端随机树",
+ title="岭回归加标题文字",binary="加权岭 Logistic",ridge_nofirm="岭回归去厂商标识",ridge_notags="岭回归去商店标签")
+tab(summ(unname(labels[id]),all_scores[id,]))
+```
+
+树模型逐步拟合前一轮的残差，能够让同一属性在不同价格或玩法条件下产生不同的预测变化。这里对连续好评率做 logit 变换，得分达到 **1.711709** 列入候选。构造厂商信息时在训练折内再做五折拆分，当前游戏不参与自身的厂商口碑统计。课外模型也增加了标签顺序和游戏名特征。加权岭回归 AUC 已达 0.7858，与提升树的 0.7886 接近，不能把增益全部归于非线性。
+
+## 相同名单长度下，哪个模型更适合找案例
+
+```{r shortlist}
+tab(data.frame(方案=stage,top,check.names=FALSE))
+```
+
+上表是固定名额后的实际命中数，仅用于事后解释。只够人工复核 100 款时，课外模型比课内多找到 15 款。放宽到 523 款时反而少找到 3 款。AUC 考察所有分数的排序，F1 只看特定分界，两者的变化方向可能不同。
+
+在各自训练选定的门槛上，课外模型纠正了 98 个课内误报，同时新增 67 个。它找回 18 款原先漏掉的高口碑游戏，也失去了 30 款原先的命中。净变化为少误报 31 款、多漏 12 款，精确率升至 44.58%，召回率降至 67.72%。
+
+**差异有多可靠？** 课外减课内的测试 F1 为 −0.00105。固定预测后配对重抽 3,000 次，按游戏抽样的 95% 区间为 [−0.0296, 0.0283]，按发行商抽样为 [−0.0313, 0.0287]。两者都跨过零。相较初始模型，课外模型的 F1 增加 0.1192，按游戏重抽区间为 [0.0801, 0.1585]。这些区间没有覆盖重新训练、选模与多次查看测试集的不确定性。
+
+## 剩余误差在哪里
+
+```{r bands}
+tab(data.frame(实际好评率=rownames(hit_by_band),hit_by_band,check.names=FALSE))
+```
+
+上表各模型列是入选数。90% 以下列入候选的都是误报，90% 及以上列入候选的都是命中。
+
+1. **有些错判离分界线很远。** LightGBM 误报的 266 款中，有 177 款实际好评率不足 85%，其中 101 款低于 80%。临界点划分损失了一些信息，无法解释大部分误报。商店属性能反映题材与功能，却缺少运行稳定性、翻译质量和实际游玩体验的直接测量。这些是可能的原因，当前数据无法证明各因素的贡献。
+2. **相似的厂商记录有限。** 对厂商全名统一大小写和空格后，769 款已见发行商作品的课外 F1 为 0.5875，556 款未见作品仅为 0.4620，后者也低于课内的 0.4863。两组游戏的构成不同，差距不能全归于厂商信息。缺少历史记录时宜注明不确定性。
+3. **达标游戏约占四分之一。** 即使课外模型只误报了 1,009 款未达标游戏中的 266 款，误报总数仍多于 214 款命中。单独抬高门槛又会牺牲召回率。
+4. **历史样本有使用边界。** 样本偏向较早发行且已有一定评测量的付费作品，商店标签、价格和语言可能在发售后更新，同厂商的其他游戏也可能发行更晚。这些结果适合历史案例筛选，仍需按时间留出新样本才能评价发售前预测。
+
+**应用建议。** 原页面继续用八字段 M2 解释达标概率。批量挑选同类游戏时，人工复核名额少可优先参考 LightGBM 排序，重视少漏掉达标作品时可参考课内扩展方案。三者输出单位不同，不能直接互换。预测表现也不能证明增加语言会带来更多好评。
+
+<small>项目来源为 SteamLens 冻结数据 v1.0-20261222。原始模型及课内分析使用 R，课外提升树等用 Python 复现，三阶段结果由 R 按 AppID 独立核对。成员 A 提供数据与划分，成员 C 的原模型保留在 C_classification.Rmd。AI 辅助编写实验与校验代码、整理结果并起草解释。方法及限制以随附脚本和结果表为准。</small>
+
+<details><summary>展开查看分数与误判复核逻辑</summary>
+
+```{r verification,code=readLines("code/C_stages/verify.R",encoding="UTF-8"),eval=FALSE,echo=TRUE}
+```
+
+</details>

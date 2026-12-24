@@ -1,0 +1,33 @@
+# 事后稳定性复核。仅重新划分训练折，固定首轮阈值，不能当成新测试集。
+source("models.R",encoding="UTF-8")
+seeds=c(20261223,20261224)
+mds=c("odds","broad","previous")
+repeatFold=function(seed){
+ set.seed(seed)
+ f=integer(length(tr))
+ for(idx in split(seq_along(tr),strata)) f[idx]=sample(rep(1:5,length.out=length(idx)))
+ f
+}
+repJob=function(x){
+ seed=as.integer(x[1]);k=as.integer(x[2]);md=x[3]
+ fold<<-repeatFold(seed)
+ specs["previous"]<<-paste(core,"+tags")
+ p=fit1(k,md)
+ data.frame(seed=seed,mode=md,k=k,i=which(fold==k),p=p)
+}
+tasks=expand.grid(seed=seeds,k=1:5,mode=mds,stringsAsFactors=FALSE)
+cl=parallel::makeCluster(4,outfile="repeat.log")
+parallel::clusterEvalQ(cl,{source("models.R",encoding="UTF-8");NULL})
+parallel::clusterExport(cl,c("repeatFold","repJob"))
+res=tryCatch(parallel::parLapplyLB(cl,split(as.matrix(tasks),seq_len(nrow(tasks))),repJob,chunk.size=1),finally=parallel::stopCluster(cl))
+res=do.call(rbind,res)
+res$appid=train$appid[res$i]
+out(res,"repeat_oof")
+cv=read.csv("training.csv")
+scores=do.call(rbind,lapply(split(res,interaction(res$seed,res$mode)),function(r){
+  stopifnot(identical(sort(r$i),seq_len(nrow(train))))
+  md=r$mode[1];t=cv$cut[match(md,cv$mode)]
+  data.frame(seed=r$seed[1],mode=md,cut=t,as.list(score(train$high_rating_90[r$i],r$p,t)))
+}))
+out(scores,"repeat_scores")
+print(scores)
