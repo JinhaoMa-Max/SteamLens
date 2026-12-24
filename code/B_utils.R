@@ -434,19 +434,20 @@ extract_coef_table <- function(fit, robust_type = "HC3") {
   ci_ols <- stats::confint(fit)
   ci_hc <- lmtest::coefci(fit, vcov. = vc_hc)
 
+  keep <- rownames(s$coefficients)
   data.frame(
-    term = rownames(s$coefficients),
-    estimate = s$coefficients[, "Estimate"],
-    se_ols = s$coefficients[, "Std. Error"],
-    p_ols = s$coefficients[, "Pr(>|t|)"],
-    ci_low_ols = ci_ols[, 1],
-    ci_high_ols = ci_ols[, 2],
-    se_hc3 = ct_hc[, "Std. Error"],
-    t_hc3 = ct_hc[, "t value"],
-    p_hc3 = ct_hc[, "Pr(>|t|)"],
-    ci_low_hc3 = ci_hc[, 1],
-    ci_high_hc3 = ci_hc[, 2],
-    pct_diff_geom = 100 * (exp(s$coefficients[, "Estimate"]) - 1),
+    term = keep,
+    estimate = s$coefficients[keep, "Estimate"],
+    se_ols = s$coefficients[keep, "Std. Error"],
+    p_ols = s$coefficients[keep, "Pr(>|t|)"],
+    ci_low_ols = ci_ols[keep, 1],
+    ci_high_ols = ci_ols[keep, 2],
+    se_hc3 = ct_hc[keep, "Std. Error"],
+    t_hc3 = ct_hc[keep, "t value"],
+    p_hc3 = ct_hc[keep, "Pr(>|t|)"],
+    ci_low_hc3 = ci_hc[keep, 1],
+    ci_high_hc3 = ci_hc[keep, 2],
+    pct_diff_geom = 100 * (exp(s$coefficients[keep, "Estimate"]) - 1),
     stringsAsFactors = FALSE,
     row.names = NULL
   )
