@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SteamLens · 游戏发行决策台</title><link rel="stylesheet" href="/style.css"><script defer src="/vue.global.prod.js"></script><script defer src="/app.js"></script></head>
+<body><div id="app" v-cloak>
+<header><div class="wrap"><a href="#home" class="brand"><i></i>SteamLens</a>
+<nav><a v-for="(n,i) in nav" :href="'#'+slugs[i]" :class="{active:tab===i}">{{n}}</a></nav><small class="online">本地运行</small></div></header>
+<main class="wrap">
+<p v-if="!cat">{{error||'正在读取冻结样本…'}}</p>
+<template v-else-if="tab===0">
+<section class="hero">
+<svg viewBox="0 0 900 390" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><radialGradient id="glow"><stop stop-color="#2ead9c" stop-opacity=".52"/><stop offset="1" stop-color="#10303e" stop-opacity="0"/></radialGradient><linearGradient id="sun" x2="0" y2="1"><stop stop-color="#c4ffe0"/><stop offset="1" stop-color="#47d7c2"/></linearGradient></defs>
+<circle cx="615" cy="176" r="300" fill="url(#glow)"/>
+<circle v-for="i in 3" cx="615" cy="173" :r="116+i*33" fill="none" stroke="#a4ffe9" stroke-opacity=".13" stroke-dasharray="3 6"/>
+<circle cx="615" cy="173" r="105" fill="url(#sun)"/>
+<circle v-for="i in 80" :cx="i*727%900" :cy="i*i*7%260" :r="i%3*.6" fill="#ccffef" opacity=".65"/>
+<path fill="#0d3741" d="M0 330 Q300 300 419 179 T710 207 T930 88 V410H0Z"/>
+<path v-for="i in 48" :d="'M0 '+(330+i*3)+' Q300 '+(300+i*6)+' 419 '+(179+i*5)+' T710 '+(207+i*3)+' T930 '+(88+i*6)" fill="none" stroke="#5bedca" stroke-opacity=".42"/>
+<path fill="#0d2335" d="M0 400 Q290 271 505 299 T820 200 L920 140 V410H0Z"/>
+<path v-for="i in 34" :d="'M0 '+(400+i*4)+' Q290 '+(271+i*5)+' 505 '+(299+i*4)+' T820 '+(200+i*6)+' L920 '+(140+i*5)" fill="none" stroke="#72b8fe" stroke-opacity=".42"/>
+</svg>
+<div><small>STEAMLENS　 /　 2015 — 2024</small><h1>更多语言，<br>更多玩家关注？</h1>
+<p>从 6,614 款 Steam 付费游戏中寻找同类作品，<br>比较不同发行方案的关注度与口碑。</p>
+<a class="btn" href="#compare">开始模拟　 →</a><a href="#market" class="more">浏览研究依据 ↗</a></div>
+</section>
+<section class="stats"><article v-for="m in [['主样本游戏','6,614','款'],['评测量中位数','587.5','条'],['至少支持 10 种语言','24.31','%'],['好评率达到 90%','23.84','%']]"><small>{{m[0]}}</small><strong>{{m[1]}}<em>{{m[2]}}</em></strong></article></section>
+<div class="pair">
+<section><div class="row"><h3>各发行年份样本量</h3><a href="#market">市场洞察 ↗</a></div>
+<div class="bars"><div v-for="y in cat.years" :style="{height:75*y.n/Math.max(...cat.years.map(r=>+r.n))+'%'}"><b>{{y.n}}</b><span>{{y.release_year}}</span></div></div>
+<p>主表收录的作品数量，不能代表 Steam 当年发行总量。</p></section>
+<section><div class="row"><h3>同种玩法下的语言组差异</h3><a href="#attention">回归分析 ↗</a></div>
+<p>累计评测量中位数 · 条</p>
+<div v-for="g in cat.groups" class="bar"><small>{{+g.fg_any_multi?'多人':'非多人'}} · {{+g.fg_lang_ge10?'≥ 10 语':'< 10 语'}}</small><div><i :class="{bright:+g.fg_lang_ge10}" :style="{width:100*g.median_reviews/Math.max(...cat.groups.map(x=>+x.median_reviews))+'%'}"></i></div><b>{{num(g.median_reviews)}}</b></div>
+</section></div>
+</template>
+<template v-else-if="tab<=3">
+<small class="eyebrow">RESEARCH　 /　 0{{tab}}</small><h2>{{study.title}}</h2><p>{{study.desc}}</p>
+<section class="stats"><article v-for="m in study.metrics"><small>{{m[0]}}</small><strong>{{m[1]}}</strong></article></section>
+<section v-if="tab!==3"><div class="tabs"><button v-for="(item,i) in study.plots" :class="{on:plot===i}" @click="plot=i">{{item[1]}}</button></div>
+<p>{{study.plots[plot][2]}}</p><a :href="'/figures/'+study.plots[plot][0]+'.png'" target="_blank"><img :src="'/figures/'+study.plots[plot][0]+'.png'" :alt="study.plots[plot][1]"></a></section>
+<section v-else><h3>留出集分类结果 · 1,325 款游戏</h3>
+<table><thead><tr><th>模型筛选</th><th>实际达到 90%</th><th>实际未达到</th></tr></thead><tbody><tr><td>入选复查</td><td>226</td><td>297</td></tr><tr><td>未入选</td><td>90</td><td>712</td></tr></tbody></table>
+<p>90% 定义实际好评率是否达标。约 25.23% 是模型用于筛选复查的概率阈值。入选游戏中只有 43.21% 真正达标，不能将入选理解为确定会获得高口碑。</p>
+<p>初始模型、课内优化与课外实验经过多轮比较，测试集已被查看，指标仅供参考。模拟器只使用课内优化版。</p><a href="/research" target="_blank">查看口碑分布、四象限和三阶段分析 ↗</a></section>
+</template>
+<template v-else>
+<div class="row"><h2>{{tab===4?'发行方案模拟':'AI 发行顾问'}}</h2><div v-if="tab===4" class="tabs"><button @click="plans[1]=copy(plans[0])">复制甲到乙</button><button @click="reset">恢复示例</button></div><a v-else href="#compare">编辑方案 ↗</a></div>
+<template v-if="tab===4"><p>默认示例来自成员 C。选择历史参照年份和美元展示价，系统会按具体语言计算语言组和简中标记。</p>
+<form @submit.prevent="calculate">
+<div class="pair"><section v-for="(p,i) in plans" :class="{second:i}">
+<h3><span class="dot"></span> 方案{{i?'乙':'甲'}} <small> · {{p.fg_languages.length}} 种语言</small></h3>
+<div class="grid">
+<label>游戏类型<select v-model="p.genre_cluster"><option v-for="(l,k) in labels" :value="k">{{l}}</option></select></label>
+<label>展示价（USD）<input type="number" required min="0.49" max="89.99" step=".01" v-model.number="p.fg_final_usd"></label>
+<label>参照年份<input type="number" required min="2015" max="2024" v-model.number="p.release_year"></label>
+<label>发行月份<input type="number" required min="1" max="12" v-model.number="p.T_release_month"></label></div>
+<div class="checks"><label v-for="(name,k) in flags"><input type="checkbox" :true-value="1" :false-value="0" v-model="p[k]" @change="toggle(p,k)">{{name}}</label></div>
+<label>支持语言<select :value="''" @change="if($event.target.value)p.fg_languages.push($event.target.value);$event.target.value=''"><option value="">＋ 添加语言</option><option v-for="l in cat.languages.filter(l=>!p.fg_languages.includes(l))" :value="l">{{chinese[l]||l}}</option></select></label>
+<div class="chips"><button type="button" v-for="(l,j) in p.fg_languages" @click="p.fg_languages.splice(j,1)">{{chinese[l]||l}} ×</button></div>
+<label>配音语言数<input type="number" min="0" :max="p.fg_languages.length" required v-model.number="p.fg_audio_count"></label>
+<details><summary>细分类型、标签与发行团队</summary>
+<label>细分类型（英文逗号分隔）<input v-model.trim="p.fg_genres"></label>
+<label>商店标签（用 | 分隔，最多五项）<input v-model.trim="p.fg_tags5"></label>
+<label>开发商（可选）<input v-model.trim="p.fg_developers"></label><label>发行商（可选）<input v-model.trim="p.fg_publishers"></label>
+<p>尽量使用商店英文原名。切换游戏类型后，请同步核对细分类型和标签。</p></details>
+</section></div>
+<section class="row action"><span>方案差异　{{diffs.map(k=>fields[k]).join('、')||'完全一致'}}</span><button class="btn" :disabled="busy">{{busy?'正在运行 R 模型…':'计算并比较　 →'}}</button></section>
+<p class="warn" role="alert" v-if="error">{{error}}</p></form></template>
+<section v-if="tab===5&&!result"><h3>先比较两套真实方案</h3><p>生成建议需要两套模型结果与同类作品的历史分布。</p><a href="#compare" class="btn">前往模拟器 →</a></section>
+<div v-if="result" id="results">
+<h2 v-if="tab===4">对比结果</h2><p class="summary">{{delta}}</p>
+<div class="pair"><section v-for="(b,i) in result.attention" :class="{second:i}"><h3><span class="dot"></span> 方案{{i?'乙':'甲'}} · {{labels[plans[i].genre_cluster]}} · {{plans[i].fg_languages.length}} 语</h3>
+<div class="grid"><article><small>典型评测量估计</small><strong>{{num(b.reviews_median_hat)}}<em>条</em></strong></article><article><small>好评率达到 90% 的概率</small><strong>{{pct(result.reputation[i].probability)}}</strong></article></div>
+<p>典型值 95% 置信区间　{{num(b.reviews_ci_low)}} – {{num(b.reviews_ci_high)}} 条<br>单款游戏 95% 预测区间　{{num(b.reviews_pi_low)}} – {{num(b.reviews_pi_high)}} 条</p>
+<p :class="{warn:result.reputation[i].sparse}">口碑模型严格匹配 {{result.reputation[i].matched_n}} 款{{result.reputation[i].sparse?'，不足 10 款，仅供参考':''}}</p>
+<small v-if="!result.reputation[i].known_publisher">空白或未知发行商，按平均发行商效应估计。</small>
+</section></div>
+<section><div class="row"><h3>同类作品 · {{selected.n}} 款</h3><div class="tabs"><button v-for="i in [0,1]" @click="sample=i" :class="{on:i===sample}">方案{{i?'乙':'甲'}}</button></div></div>
+<p>{{labels[plans[sample].genre_cluster]}} / {{plans[sample].fg_any_multi?'多人':'非多人'}} / {{['低于 5','5 至不足 10','10 至不足 20','20 至不足 30','30 及以上'][+result.plans[sample].T_price_bin[0]]}} 美元 · 全样本精确匹配，未放宽条件。口碑模型还限定年份、语言组、试玩版和平台，且仅查训练集。</p>
+<p v-if="selected.status!=='ok'" class="warn">{{selected.message}}</p>
+<table v-if="selected.n"><thead><tr><th>语言组</th><th>样本数</th><th>评测中位数</th><th>好评率中位数</th></tr></thead><tbody><tr v-for="g in selected.groups"><td>{{+g.value?'≥ 10 语':'< 10 语'}}</td><td>{{g.n}}{{g.n<10?'（不足）':''}}</td><td>{{g.n?num(g.median_reviews):'—'}}</td><td>{{g.n?pct(g.median_positive_share):'—'}}</td></tr></tbody></table>
+<details v-if="selected.n"><summary>查看评测量靠前的作品（最多 12 款）</summary><table><thead><tr><th>作品</th><th>年份</th><th>评测量</th><th>好评率</th></tr></thead><tbody><tr v-for="g in selected.games"><td>{{g.name}}</td><td>{{g.release_year}}</td><td>{{num(g.reviews)}}</td><td>{{pct(g.positive_share)}}</td></tr></tbody></table></details></section>
+<section><h3>本地统计解读</h3>
+<p>差异项包括{{diffs.map(k=>fields[k]).join('、')||'无（两套输入相同）'}}。{{result.plans[0].fg_zh_cn!==result.plans[1].fg_zh_cn?'简中支持也发生了变化，无法将差距单独归因于语言数量。':''}}评测量反映讨论度，达标概率不等于预计好评率。历史关联不能证明修改配置会增加销量。</p>
+<a href="#attention">关注度模型 ↗</a>　<a href="#rating">口碑模型 ↗</a>　<a v-if="tab===4" href="#advisor" class="btn">查看 AI 顾问 →</a></section>
+<section v-if="tab===5"><h3>发行建议</h3><p v-if="!cat.ai">未配置 AI 服务。当前仅展示真实模型结果和本地统计解读。</p>
+<template v-else><p>点击后将向配置的模型服务发送方案特征和汇总结果，不发送开发商、发行商名称或作品列表。</p><button class="btn" :disabled="asking" @click="advise">{{asking?'生成中…':'生成 AI 建议'}}</button></template>
+<p v-if="answer" style="white-space:pre-wrap">{{answer}}</p><p v-if="aiError" class="warn">{{aiError}}</p></section>
+</div></template>
+<footer>SteamLens　 /　 统计分析与建模　 ·　 SteamForecast × The Game Census × Fronkon Games　 ·　 v1.0-20261222　 <a href="/demo" target="_blank">系统演示报告 ↗</a></footer>
+</main></div></body></html>

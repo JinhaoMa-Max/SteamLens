@@ -1,0 +1,92 @@
+---
+title: "SteamLens ｜ 发行方案模拟与 AI 顾问"
+author: "成员 D · 系统集成"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: readable
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+if (.Platform$OS.type=="windows") invisible(Sys.setlocale("LC_ALL","Chinese (Simplified)_China.utf8"))
+knitr::opts_knit$set(root.dir=normalizePath(".."))
+knitr::opts_chunk$set(echo=TRUE, message=FALSE)
+```
+
+## 研究场景与启动
+
+一支多人动作游戏团队准备在英语、德语、法语基础上扩大语言覆盖。开发者想知道，历史作品中两组的讨论度有多大差距，口碑达标概率是否有相似变化。
+
+在仓库根目录双击 `start.cmd`，打开本机 8765 端口的首页。选择「方案模拟」，保留默认方案，点击「计算并比较」。查看同类样本后进入「AI 顾问」。完整依赖、环境变量和故障处理见 `docs/D_setup.md`。
+
+Vue 3 在浏览器维护两个独立表单。FastAPI 校验字段后把 JSON 写入请求专用临时目录，R 读取冻结主表并调用 A 的相似查询、B 的 M3_full 和 C 的课内优化版。推断不重新训练或随机抽样，沿用 A 的 v1.0-20261222 和划分种子 20261222。下列代码与网页调用相同的 R 函数。
+
+## 两套发行方案
+
+```{r input}
+source("code/D_bridge.R", encoding="UTF-8")
+plans <- jsonlite::read_json("code/D_app/examples.json", simplifyVector=TRUE)
+stopifnot(all(plans$fg_languages == course$examples$fg_languages))
+knitr::kable(t(plans),col.names=c("方案甲","方案乙"))
+r <- compare_plans(plans)
+knitr::kable(r$plans[c("fg_lang_count","fg_lang_ge10","fg_zh_cn","T_price_bin")])
+```
+
+方案乙新增多种语言，包括简体中文。因此语言组与简中支持同时变化。若要保持简中标记不变，可将新增的简中改为波兰语再作对照。
+
+## 历史样本
+
+```{r similar}
+a <- r$similar[[1]]
+stopifnot(a$n==470, a$status=="ok")
+knitr::kable(a$groups)
+knitr::kable(head(a$games,5),digits=3)
+```
+
+按动作街机、多人玩法和 10 至不足 20 美元筛选，未放宽条件。少于 10 语的 314 款游戏评测中位数为 863 条，至少 10 语的 156 款为 5,911 条。列表按评测量展示靠前作品，不能用榜首代表整体。主表偏向已获得关注的游戏，对新团队可能偏乐观。
+
+## 模型结果与复核
+
+```{r models}
+b <- r$attention
+cc <- r$reputation
+stopifnot(all(abs(b$reviews_median_hat-c(721.8,4173.7))<0.01),
+          all(abs(cc$probability-c(0.248112117607,0.268191685171))<1e-8))
+knitr::kable(b[c("reviews_median_hat","reviews_ci_low","reviews_ci_high",
+                 "reviews_pi_low","reviews_pi_high")])
+knitr::kable(data.frame(方案=c("甲","乙"),高口碑概率=sprintf("%.2f%%",100*cc$probability),
+                       严格匹配数=cc$matched_n,样本不足=cc$sparse))
+```
+
+B 用 expm1 将对数尺度估计还原为典型评测量，约为 722 和 4,174 条。均值在对数尺度的置信区间经换算后对应典型值区间，单款游戏的预测区间更宽。M3 测试 R² 为 0.279，优化模型只用于对照。
+
+C 的发行商随机截距模型经折外校准，估计好评率达到 90% 的概率为 24.81% 和 26.82%，相差约 2.01 个百分点。90% 是标签定义，约 25.23% 是复查阈值。C 只在训练集按年份、类型、价格档、语言组、玩法、试玩版、Mac 和 Linux 严格匹配。方案乙只有 8 款，需谨慎解释。
+
+```{r controls}
+same <- compare_plans(plans[c(1,1),])
+stopifnot(diff(same$attention$reviews_median_hat)==0,
+          diff(same$reputation$probability)==0)
+control <- plans
+control$fg_languages[2] <- sub("Simplified Chinese","Polish",plans$fg_languages[2])
+alt <- compare_plans(control)
+knitr::kable(data.frame(典型评测量=alt$attention$reviews_median_hat,
+                       高口碑概率=sprintf("%.2f%%",100*alt$reputation$probability)))
+```
+
+替换后，方案乙的典型评测量估计降至约 2,517 条。这个对照说明模型对具体配置敏感。历史关联包含发行商和游戏品质等差异，也可能存在热门后补充翻译的反向关系，无法据此承诺销量增幅。
+
+## AI 顾问与容错
+
+用户主动请求后，后端从已校验的方案重新取得模型结果，仅发送选定特征、同类分组统计、典型评测量、高口碑概率和严格匹配数。提示词要求按观察、验证行动、风险撰写定性建议，禁止因果承诺和新增数字。数值由程序展示，返回含数字或百分号的文本会被拦截。建议仍须人工核实。
+
+无密钥、断网或服务超时时，保留本地分析并显示状态。修改任一输入立即清除旧结果。输入非法时不显示示例替代值。接口自测覆盖重复语言、配音冲突、样本稀少、相同方案和 AI 故障。在线建议需在答辩环境单独联调。
+
+## 复现环境与来源
+
+数据来源与许可见 `data/README.md`。系统使用成员 A、B、C 的交付文件，AI 辅助编写集成代码、测试与演示说明。
+
+```{r session}
+sessionInfo()
+```
