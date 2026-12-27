@@ -19,7 +19,7 @@ class Tests(unittest.TestCase):
     def test_example(self):
         d = self.compare()
         self.assertEqual([p["fg_zh_cn"] for p in d["plans"]],[0,1])
-        self.assertEqual([p["reviews_median_hat"] for p in d["attention"]],[721.8,4173.7])
+        self.assertEqual([p["reviews_median_hat"] for p in d["attention"]],[821.8,2470.5])
         self.assertEqual([round(p["probability"]*100,2) for p in d["reputation"]],[24.81,26.82])
         self.assertEqual([p["matched_n"] for p in d["reputation"]],[32,8])
         self.assertEqual(d["similar"][0]["n"],470)
@@ -35,7 +35,35 @@ class Tests(unittest.TestCase):
                      fg_coop=1,fg_online_pvp=0,fg_genres="Casual",fg_tags5="Puzzle")
         self.plans[0]["fg_languages"] += "|Simplified Chinese"
         d=self.compare()
-        self.assertEqual([p["reviews_median_hat"] for p in d["attention"]],[719.4,2509.1])
+        self.assertEqual([p["reviews_median_hat"] for p in d["attention"]],[418.6,995.1])
+
+    def test_gen2e(self):
+        a,b = self.compare()["attention"]
+        for row in (a,b):
+            self.assertEqual(row["model"],"Gen2e")
+            self.assertFalse(row["known_publisher"])
+            values = [row[key] for key in ("reviews_pi_low","reviews_ci_low","reviews_median_hat","reviews_ci_high","reviews_pi_high")]
+            self.assertEqual(sorted(values),values)
+        self.plans[1]["fg_languages"]=self.plans[1]["fg_languages"].replace("Simplified Chinese|","")
+        self.assertEqual(self.compare()["attention"][1]["reviews_median_hat"],1892.8)
+        self.plans[1]=dict(self.plans[0],fg_tags5="Action|Multiplayer|Arcade")
+        self.assertEqual(self.compare()["attention"][1]["reviews_median_hat"],631.6)
+        self.plans[0]["fg_publishers"]="Valve"
+        self.plans[1]=dict(self.plans[0],fg_publishers="New Studio Example XYZ")
+        seen,new=self.compare()["attention"]
+        self.assertTrue(seen["known_publisher"])
+        self.assertNotEqual(seen["reviews_median_hat"],a["reviews_median_hat"])
+        self.assertEqual(a,new)
+
+    def test_rating_charts(self):
+        js=self.client.get("/app.js").text
+        charts=["06_attention_rating","01_rating_distribution","02_high_rating_share",
+                "03_language_play","04_genre_price","05_review_scales"]
+        for chart in charts:
+            self.assertIn("C/"+chart,js)
+            r=self.client.get("/figures/C/"+chart+".png")
+            self.assertEqual(r.status_code,200)
+            self.assertEqual(r.headers["content-type"],"image/png")
 
     def test_pages(self):
         for url in ["/","/app.js","/style.css","/vue.global.prod.js","/research","/demo"]:
@@ -65,6 +93,10 @@ class Tests(unittest.TestCase):
                 fake.return_value.__enter__.return_value.read.return_value=json.dumps(
                     {"choices":[{"message":{"content":content}}]})
                 self.assertEqual(self.client.post("/api/advice",json=self.plans).status_code,status)
+            request = fake.call_args.args[0]
+            body = json.loads(request.data)
+            evidence = json.loads(body["messages"][1]["content"])
+            self.assertEqual([e["typical_reviews"] for e in evidence], [821.8,2470.5])
         self.compare()
 
 if __name__=="__main__":

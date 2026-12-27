@@ -2,7 +2,7 @@
 
 **让好游戏更容易被看见。** SteamLens 是《统计分析与建模》课程的四人期末项目，面向缺少专职发行人员的个人开发者和小团队。
 
-**运行成员 D 的集成系统**　Windows 双击 [start.cmd](start.cmd)，进入「方案模拟」并点击「计算并比较」。参见 [启动与交接说明](docs/D_setup.md)、[演示 Rmd](code/D_system.Rmd) 和 [离线演示报告](docs/D_system.html)。本地统计功能无需 AI 密钥。
+**运行成员 D 的集成系统**　Windows 双击 [start.cmd](start.cmd)，进入「应用」并点击「计算并比较」。参见 [启动与交接说明](docs/D_setup.md)、[演示 Rmd](code/D_system.Rmd) 和 [离线演示报告](docs/D_system.html)。本地统计功能无需 AI 密钥。
 
 我们研究一个问题：**支持更多语言的游戏，通常会收到更多评测吗？这种差异在多人游戏中是否更明显？** 我们还会比较玩家口碑，看看讨论度和好评率是否呈现相同规律。
 

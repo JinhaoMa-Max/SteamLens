@@ -1,8 +1,8 @@
 # 从项目根目录加载冻结数据与两个交付模型。每个请求只读一次。
 if (.Platform$OS.type == "windows") invisible(Sys.setlocale("LC_ALL","Chinese (Simplified)_China.utf8"))
-for (f in c("A_utils","B_predict","C_course"))
+for (f in c("A_utils","B_gen2e","C_course"))
   source(paste0("code/", f, ".R"), encoding="UTF-8")
-attention <- load_b_model("code/B_attention_model.rds")
+attention <- readRDS("models/B_gen2e.rds")
 course <- load_course_model("models/C_course.rds")
 
 compare_plans <- function(p) {
@@ -13,7 +13,7 @@ compare_plans <- function(p) {
   p$fg_zh_cn <- as.integer(vapply(langs, function(x) "Simplified Chinese" %in% x, logical(1)))
   p$T_price_bin <- A_ALLOWED_PRICE_BINS[findInterval(p$fg_final_usd,c(5,10,20,30))+1L]
   reputation <- predict_course(p,course)
-  estimates <- predict_attention(p,model=attention)$predictions
+  estimates <- predict_gen2e(p, attention)
   games <- clean_main_data(read.csv(A_MAIN_PATH, fileEncoding="UTF-8", stringsAsFactors=FALSE))
   results <- lapply(1:2,function(i) {
     # 按相同类型、玩法、价格精确查找，保留两个语言组供对照。

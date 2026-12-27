@@ -4,9 +4,15 @@
 
 - **模型版本**：`B-v1.0-20261223`
 - **依赖冻结数据版本**：`v1.0-20261222`（A 冻结，`data/A_split.csv`，训练集 5,289 / 测试集 1,325）
-- **推荐主模型**：`M3_full`（`log1p(reviews) ~ year_f + price_f + genre_f + fg_lang_ge10 * fg_any_multi + T_has_demo + platform_mac + platform_linux + fg_zh_cn + month_f`）
+- **第一代基准模型**：`M3_full`（`log1p(reviews) ~ year_f + price_f + genre_f + fg_lang_ge10 * fg_any_multi + T_has_demo + platform_mac + platform_linux + fg_zh_cn + month_f`）
 - **标准误方法**：HC3 异方差稳健标准误（因 Breusch-Pagan 检验显著拒绝方差齐性）
 - **交付状态**：模型 `.rds`（仅 10.4 KB）、独立预测脚本、8 张图表、汇总表、D5 JSON 数据包与 Rmd 报告已全部就绪。
+
+## 集成系统当前使用的 Gen2e
+
+「应用」调用 [B_gen2e.R](../code/B_gen2e.R) 和 [B_gen2e.rds](../models/B_gen2e.rds)。下面的 M3 接口保留用于复现第一代结果。Gen2e 推断只需要基础 R，使用训练集词表、固定效应与发行商随机截距。空白或新发行商按总体估计，空白团队名称不视为自行发行。表单用细分类型数量近似原数据中的类型数，按 Indie 标记独立游戏。两类区间均使用对数尺度上的正态近似，固定方差分量后估算，再换算成评测条数。
+
+如需重新导出，在根目录运行 `Rscript code/B_export_gen2e.R`，需安装 readr、dplyr、lme4 及其依赖。导出时会核对 1,325 条留出预测、原三阶段指标和误差案例。日常演示无需重新训练。
 
 ## 1. 交付文件清单
 
@@ -103,7 +109,7 @@ Rscript code/B_predict.R --json '{"scenario_a":{"genre_cluster":"casual_puzzle",
 
 ## 7. 三阶段优化比较（Gen 1 → Gen 2 → Gen 3，响应组长复核建议）
 
-**不改变现有 D 端默认调用接口**（`code/B_attention_model.rds` 与 `code/B_predict.R` 仍为第一代无缺失 `M3`），另行新增了完整的三阶段迭代实验与弱预测原因分析，供报告、答辩及 D 端「优化前后对比」展示使用：
+**保留第一代模型接口用于复现**（`code/B_attention_model.rds` 与 `code/B_predict.R` 仍为第一代无缺失 `M3`），另行新增了完整的三阶段迭代实验与弱预测原因分析，供报告、答辩及 D 端「优化前后对比」展示使用：
 
 - **分析报告**：`code/B_stages.Rmd`（运行 `Rscript code/B_stages.R` 一键复现）
 - **汇总数据包**：`data/B_stages_payload.json` 及 `data/B_stages_*.csv`

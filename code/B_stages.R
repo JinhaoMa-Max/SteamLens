@@ -86,134 +86,7 @@ cv_folds <- sample(rep(1:5, length.out = nrow(train_raw)))
 # 2. 特征工程函数（严格由训练集定义词表、中位数与发行商规范名）
 # ---------------------------------------------------------------------------
 
-normalize_publisher <- function(x) {
-  s <- ifelse(is.na(x) | trimws(x) == "", "__UNKNOWN__", x)
-  # 对齐主发行商第一项，统一大小写与多余空格（与 C 课外分组思路一致）
-  s <- trimws(sub(",.*$", "", s))
-  s <- tolower(gsub("\\s+", " ", s))
-  s[s == ""] <- "__UNKNOWN__"
-  s
-}
-
-split_tokens <- function(vec, sep_regex) {
-  lapply(vec, function(s) {
-    if (is.na(s) || trimws(s) == "") return(character(0))
-    unique(trimws(unlist(strsplit(s, sep_regex))))
-  })
-}
-
-safe_col <- function(prefix, tok) {
-  paste0(prefix, gsub("[^a-z0-9]+", "_", tolower(tok)))
-}
-
-# 过滤容易直接暗示“口碑/评价好坏”或无意义的标签，确保尽量只留内容与题材属性
-B_SKIP_TAGS <- c("masterpiece", "overwhelmingly positive", "great soundtrack")
-
-build_stage_features <- function(train_d, test_d, min_tag_freq = 50L, min_genre_freq = 50L, min_lang_freq = 150L) {
-  # 发行商规范名
-  pub_tr <- normalize_publisher(train_d$fg_publishers)
-  pub_te <- normalize_publisher(test_d$fg_publishers)
-
-  # 训练集内统计词表（严格防测试集泄漏）
-  lang_tok_tr <- split_tokens(train_d$fg_languages, "\\|")
-  lang_tok_te <- split_tokens(test_d$fg_languages, "\\|")
-  lang_freq <- sort(table(unlist(lang_tok_tr)), decreasing = TRUE)
-  keep_langs <- setdiff(names(lang_freq[lang_freq >= min_lang_freq]), "English") # English 几乎全有(98%)
-
-  gen_tok_tr <- split_tokens(train_d$fg_genres, ",")
-  gen_tok_te <- split_tokens(test_d$fg_genres, ",")
-  gen_freq <- sort(table(unlist(gen_tok_tr)), decreasing = TRUE)
-  keep_genres <- setdiff(names(gen_freq[gen_freq >= min_genre_freq]), c("Indie", "Early Access"))
-
-  tag_tok_tr <- split_tokens(train_d$fg_tags5, "\\|")
-  tag_tok_te <- split_tokens(test_d$fg_tags5, "\\|")
-  tag_freq <- sort(table(unlist(tag_tok_tr)), decreasing = TRUE)
-  keep_tags <- names(tag_freq[tag_freq >= min_tag_freq])
-  keep_tags <- keep_tags[!tolower(keep_tags) %in% B_SKIP_TAGS]
-
-  # 展示价中位数（按价格档在训练集内填补 4 个缺失）
-  bin_med <- tapply(train_d$fg_final_usd, train_d$T_price_bin, stats::median, na.rm = TRUE)
-  global_usd_med <- stats::median(train_d$fg_final_usd, na.rm = TRUE)
-
-  # 发行商在训练集内出现次数（仅计次，不使用任何目标值！）
-  pub_cnt_tbl <- table(pub_tr[pub_tr != "__UNKNOWN__"])
-  # 自发行标记：开发商与发行商规范名均非空且相同
-  dev_tr <- normalize_publisher(train_d$fg_developers)
-  dev_te <- normalize_publisher(test_d$fg_developers)
-
-  add_common <- function(d, pub, dev, l_tok, g_tok, t_tok) {
-    out <- d
-    out$pub_norm <- pub
-    out$pub_seen <- as.integer(pub %in% names(pub_cnt_tbl))
-    out$pub_game_cnt <- ifelse(pub %in% names(pub_cnt_tbl), as.integer(pub_cnt_tbl[pub]), 0L)
-    out$log_pub_cnt <- log1p(out$pub_game_cnt)
-    out$self_publish <- as.integer(pub != "__UNKNOWN__" & dev != "__UNKNOWN__" & pub == dev)
-
-    out$meta_missing <- as.integer(is.na(d$fg_indie) | is.na(d$fg_early_access) | is.na(d$fg_genres))
-    out$indie_f <- factor(ifelse(is.na(d$fg_indie), "0", as.character(d$fg_indie)),
-                          levels = c("0", "1"))
-    out$ea_f <- factor(ifelse(is.na(d$fg_early_access), "0", as.character(d$fg_early_access)),
-                       levels = c("0", "1"))
-    out$price_missing <- as.integer(is.na(d$fg_final_usd))
-    usd_imp <- d$fg_final_usd
-    na_idx <- which(is.na(usd_imp))
-    if (length(na_idx) > 0) {
-      fill_vals <- bin_med[as.character(d$T_price_bin[na_idx])]
-      fill_vals[is.na(fill_vals)] <- global_usd_med
-      usd_imp[na_idx] <- as.numeric(fill_vals)
-    }
-    out$usd_imp <- usd_imp
-    out$log_final_usd <- log1p(usd_imp)
-    out$log_lang <- log1p(d$fg_lang_count)
-    out$log_audio <- log1p(d$fg_audio_count)
-    out$fg_zh_cn_audio <- as.integer(d$fg_zh_cn_audio)
-    out$genre_missing <- as.integer(is.na(d$fg_genres))
-    out$tags_missing <- as.integer(is.na(d$fg_tags5))
-
-    # 语言哑变量
-    lang_cols <- character(0)
-    for (tok in keep_langs) {
-      cn <- safe_col("lg_", tok)
-      out[[cn]] <- as.integer(vapply(l_tok, function(v) tok %in% v, logical(1)))
-      lang_cols <- c(lang_cols, cn)
-    }
-    # 细分类型哑变量
-    genre_cols <- character(0)
-    for (tok in keep_genres) {
-      cn <- safe_col("gn_", tok)
-      out[[cn]] <- as.integer(vapply(g_tok, function(v) tok %in% v, logical(1)))
-      genre_cols <- c(genre_cols, cn)
-    }
-    # 商店标签哑变量
-    tag_cols <- character(0)
-    for (tok in keep_tags) {
-      cn <- safe_col("tg_", tok)
-      out[[cn]] <- as.integer(vapply(t_tok, function(v) tok %in% v, logical(1)))
-      tag_cols <- c(tag_cols, cn)
-    }
-    attr(out, "lang_cols") <- lang_cols
-    attr(out, "genre_cols") <- genre_cols
-    attr(out, "tag_cols") <- tag_cols
-    out
-  }
-
-  tr <- add_common(train_d, pub_tr, dev_tr, lang_tok_tr, gen_tok_tr, tag_tok_tr)
-  te <- add_common(test_d,  pub_te, dev_te, lang_tok_te, gen_tok_te, tag_tok_te)
-
-  # 确保列名无冲突且去重
-  list(
-    train = tr,
-    test = te,
-    keep_langs = keep_langs,
-    keep_genres = keep_genres,
-    keep_tags = keep_tags,
-    lang_cols = unique(attr(tr, "lang_cols")),
-    genre_cols = unique(attr(tr, "genre_cols")),
-    tag_cols = unique(attr(tr, "tag_cols")),
-    bin_med = bin_med,
-    global_usd_med = global_usd_med
-  )
-}
+source("code/B_gen2e.R", encoding="UTF-8")
 
 feat <- build_stage_features(train_raw, test_raw, min_tag_freq = 50L, min_genre_freq = 50L, min_lang_freq = 150L)
 tr <- feat$train
@@ -288,26 +161,12 @@ f_g2a <- log1p_reviews ~ year_f + price_f + genre_f + fg_lang_ge10 * fg_any_mult
   indie_f + ea_f + meta_missing + fg_online_coop + fg_online_pvp + num_genres + log_audio +
   fg_zh_cn_audio + log_final_usd + price_missing + self_publish
 
-# 2b 细化具体语种 + 连续语言对数二次项 + 细分类型
-f_g2b_vars <- c(
-  "year_f", "price_f", "genre_f", "fg_lang_ge10 * fg_any_multi",
-  "log_lang", "I(log_lang^2)",
-  "T_has_demo", "platform_mac", "platform_linux", "fg_zh_cn", "month_f",
-  "indie_f", "ea_f", "meta_missing", "fg_online_coop", "fg_online_pvp", "num_genres", "log_audio",
-  "fg_zh_cn_audio", "log_final_usd", "I(log_final_usd^2)", "price_missing",
-  "self_publish",
-  feat$lang_cols, feat$genre_cols
-)
-f_g2b <- stats::as.formula(paste("log1p_reviews ~", paste(f_g2b_vars, collapse = " + ")))
-
-# 2c 再加高频商店标签（内容/题材属性）
-f_g2c_vars <- c(f_g2b_vars, "tags_missing", feat$tag_cols)
-f_g2c <- stats::as.formula(paste("log1p_reviews ~", paste(f_g2c_vars, collapse = " + ")))
-
-# 2e 课内关键模型（对标 C 的 broad 课内混合模型）：扩展标签 + 按发行商设随机截距 lme4::lmer
-f_g2e_lmm <- stats::as.formula(paste(
-  "log1p_reviews ~", paste(f_g2c_vars, collapse = " + "), "+ (1 | pub_norm)"
-))
+gen2 <- b_gen2_formulas(feat)
+f_g2b <- gen2$g2b
+f_g2c <- gen2$g2c
+f_g2e_lmm <- gen2$g2e
+f_g2b_vars <- gen2$g2b_vars
+f_g2c_vars <- gen2$g2c_vars
 
 # 检查无泄漏
 for (nm in c("f_g1", "f_g2a", "f_g2b", "f_g2c", "f_g2e_lmm")) {

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="zh-CN" xml:lang="zh-CN">
+<html xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta charset="utf-8" />
   <meta name="generator" content="pandoc 3.10" />
@@ -240,9 +240,6 @@
     code span.vs { color: #4070a0; } /* VerbatimString */
     code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
   </style>
-  <style>
-  body{font:16px/1.8 "Segoe UI","Microsoft YaHei",sans-serif;max-width:1040px;margin:40px auto;padding:0 5%;color:#20374c}h1{color:#0c7267}h2{margin-top:2em;border-bottom:2px solid #d5ebe9;padding-bottom:10px}a{color:#078475}pre,table{display:block;overflow:auto;background:#f4f8fa;padding:12px;font-size:14px}td,th{padding:6px 12px;border-bottom:1px solid #dae4e6}td{overflow-wrap:anywhere}table{border-collapse:collapse}code{font:14px/1.65 Consolas,monospace}#TOC{background:#edf8f6;padding:8px 24px;border-radius:12px}
-  </style>
 </head>
 <body>
 <header id="title-block-header">
@@ -250,7 +247,6 @@
 <p class="author">成员 D · 系统集成</p>
 </header>
 <nav id="TOC" role="doc-toc">
-<h2 id="toc-title">目录</h2>
 <ul>
 <li><a href="#研究场景与启动"
 id="toc-研究场景与启动">研究场景与启动</a></li>
@@ -267,12 +263,12 @@ id="toc-复现环境与来源">复现环境与来源</a></li>
 <h2 id="研究场景与启动">研究场景与启动</h2>
 <p>一支多人动作游戏团队准备在英语、德语、法语基础上扩大语言覆盖。开发者想知道，历史作品中两组的讨论度有多大差距，口碑达标概率是否有相似变化。</p>
 <p>在仓库根目录双击 <code>start.cmd</code>，打开本机 8765
-端口的首页。选择「方案模拟」，保留默认方案，点击「计算并比较」。查看同类样本后进入「AI
-顾问」。完整依赖、环境变量和故障处理见
+端口的首页。选择「应用」，保留默认方案，点击「计算并比较」。查看同类样本后，在同页查看「AI
+发行建议」。完整依赖、环境变量和故障处理见
 <code>docs/D_setup.md</code>。</p>
 <p>Vue 3 在浏览器维护两个独立表单。FastAPI 校验字段后把 JSON
-写入请求专用临时目录，R 读取冻结主表并调用 A 的相似查询、B 的 M3_full 和
-C 的课内优化版。推断不重新训练或随机抽样，沿用 A 的 v1.0-20261222
+写入请求专用临时目录，R 读取冻结主表并调用 A 的相似查询、B 的 Gen2e 和 C
+的课内优化版。推断不重新训练或随机抽样，沿用 A 的 v1.0-20261222
 和划分种子 20261222。下列代码与网页调用相同的 R 函数。</p>
 <h2 id="两套发行方案">两套发行方案</h2>
 <div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(<span class="st">&quot;code/D_bridge.R&quot;</span>, <span class="at">encoding=</span><span class="st">&quot;UTF-8&quot;</span>)</span>
@@ -530,7 +526,7 @@ Brazil|Korean</td>
 <h2 id="模型结果与复核">模型结果与复核</h2>
 <div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>b <span class="ot">&lt;-</span> r<span class="sc">$</span>attention</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>cc <span class="ot">&lt;-</span> r<span class="sc">$</span>reputation</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">all</span>(<span class="fu">abs</span>(b<span class="sc">$</span>reviews_median_hat<span class="sc">-</span><span class="fu">c</span>(<span class="fl">721.8</span>,<span class="fl">4173.7</span>))<span class="sc">&lt;</span><span class="fl">0.01</span>),</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">stopifnot</span>(<span class="fu">all</span>(<span class="fu">abs</span>(b<span class="sc">$</span>reviews_median_hat<span class="sc">-</span><span class="fu">c</span>(<span class="fl">821.8</span>,<span class="fl">2470.5</span>))<span class="sc">&lt;</span><span class="fl">0.01</span>),</span>
 <span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>          <span class="fu">all</span>(<span class="fu">abs</span>(cc<span class="sc">$</span>probability<span class="sc">-</span><span class="fu">c</span>(<span class="fl">0.248112117607</span>,<span class="fl">0.268191685171</span>))<span class="sc">&lt;</span><span class="fl">1e-8</span>))</span>
 <span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(b[<span class="fu">c</span>(<span class="st">&quot;reviews_median_hat&quot;</span>,<span class="st">&quot;reviews_ci_low&quot;</span>,<span class="st">&quot;reviews_ci_high&quot;</span>,</span>
 <span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>                 <span class="st">&quot;reviews_pi_low&quot;</span>,<span class="st">&quot;reviews_pi_high&quot;</span>)])</span></code></pre></div>
@@ -553,18 +549,18 @@ Brazil|Korean</td>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: right;">721.8</td>
-<td style="text-align: right;">593.0</td>
-<td style="text-align: right;">878.4</td>
-<td style="text-align: right;">47.1</td>
-<td style="text-align: right;">10858.3</td>
+<td style="text-align: right;">821.8</td>
+<td style="text-align: right;">531.9</td>
+<td style="text-align: right;">1269.3</td>
+<td style="text-align: right;">72.7</td>
+<td style="text-align: right;">9189.4</td>
 </tr>
 <tr>
-<td style="text-align: right;">4173.7</td>
-<td style="text-align: right;">3223.5</td>
-<td style="text-align: right;">5404.0</td>
-<td style="text-align: right;">275.4</td>
-<td style="text-align: right;">63049.9</td>
+<td style="text-align: right;">2470.5</td>
+<td style="text-align: right;">1602.8</td>
+<td style="text-align: right;">3807.5</td>
+<td style="text-align: right;">220.3</td>
+<td style="text-align: right;">27596.3</td>
 </tr>
 </tbody>
 </table>
@@ -594,9 +590,10 @@ Brazil|Korean</td>
 </tr>
 </tbody>
 </table>
-<p>B 用 expm1 将对数尺度估计还原为典型评测量，约为 722 和 4,174
-条。均值在对数尺度的置信区间经换算后对应典型值区间，单款游戏的预测区间更宽。M3
-测试 R² 为 0.279，优化模型只用于对照。</p>
+<p>B 用 expm1 将对数尺度估计还原为典型评测量，约为 822 和 2,471
+条。均值在对数尺度的置信区间经换算后对应典型值区间，单款游戏的预测区间更宽。实时使用
+Gen2e，测试集对数尺度 R² 为
+0.503。表单用细分类型的项数近似原表类型数。空白或新发行商的随机截距取零，单款预测区间包含发行商间差异。两种区间均为模型近似。</p>
 <p>C 的发行商随机截距模型经折外校准，估计好评率达到 90% 的概率为 24.81%
 和 26.82%，相差约 2.01 个百分点。90% 是标签定义，约 25.23% 是复查阈值。C
 只在训练集按年份、类型、价格档、语言组、玩法、试玩版、Mac 和 Linux
@@ -618,16 +615,16 @@ Brazil|Korean</td>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: right;">721.8</td>
+<td style="text-align: right;">821.8</td>
 <td style="text-align: left;">24.81%</td>
 </tr>
 <tr>
-<td style="text-align: right;">2517.2</td>
+<td style="text-align: right;">2400.3</td>
 <td style="text-align: left;">26.09%</td>
 </tr>
 </tbody>
 </table>
-<p>替换后，方案乙的典型评测量估计降至约 2,517
+<p>替换后，方案乙的典型评测量估计降至约 2,400
 条。这个对照说明模型对具体配置敏感。历史关联包含发行商和游戏品质等差异，也可能存在热门后补充翻译的反向关系，无法据此承诺销量增幅。</p>
 <h2 id="ai-顾问与容错">AI 顾问与容错</h2>
 <p>用户主动请求后，后端从已校验的方案重新取得模型结果，仅发送选定特征、同类分组统计、典型评测量、高口碑概率和严格匹配数。提示词要求按观察、验证行动、风险撰写定性建议，禁止因果承诺和新增数字。数值由程序展示，返回含数字或百分号的文本会被拦截。建议仍须人工核实。</p>
@@ -637,28 +634,28 @@ AI 故障。在线建议需在答辩环境单独联调。</p>
 <p>数据来源与许可见 <code>data/README.md</code>。系统使用成员 A、B、C
 的交付文件，AI 辅助编写集成代码、测试与演示说明。</p>
 <div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span></code></pre></div>
-<pre><code>## R version 4.6.2 (2026-10-29 ucrt)
+<pre><code>## R version 4.6.1 (2026-06-24 ucrt)
 ## Platform: x86_64-w64-mingw32/x64
-## Running under: Windows 11 x64 (build 26300)
-## 
+## Running under: Windows 11 x64 (build 26200)
+##
 ## Matrix products: default
 ##   LAPACK version 3.12.1
-## 
+##
 ## locale:
-## [1] LC_COLLATE=Chinese (Simplified)_China.utf8 
-## [2] LC_CTYPE=Chinese (Simplified)_China.utf8   
+## [1] LC_COLLATE=Chinese (Simplified)_China.utf8
+## [2] LC_CTYPE=Chinese (Simplified)_China.utf8
 ## [3] LC_MONETARY=Chinese (Simplified)_China.utf8
-## [4] LC_NUMERIC=C                               
-## [5] LC_TIME=Chinese (Simplified)_China.utf8    
-## 
+## [4] LC_NUMERIC=C
+## [5] LC_TIME=Chinese (Simplified)_China.utf8
+##
 ## time zone: Asia/Shanghai
 ## tzcode source: internal
-## 
+##
 ## attached base packages:
-## [1] stats     graphics  grDevices utils     datasets  methods   base     
-## 
+## [1] stats     graphics  grDevices utils     datasets  methods   base
+##
 ## loaded via a namespace (and not attached):
-## [1] compiler_4.6.2 cli_3.6.6      tools_4.6.2    otel_0.3.0     knitr_1.52    
-## [6] jsonlite_2.0.0 xfun_0.63      rlang_1.3.0    evaluate_1.0.5</code></pre>
+## [1] compiler_4.6.1 cli_3.6.6      tools_4.6.1    otel_0.2.0     knitr_1.52
+## [6] jsonlite_2.0.0 xfun_0.62      rlang_1.3.0    evaluate_1.0.5</code></pre>
 </body>
 </html>
