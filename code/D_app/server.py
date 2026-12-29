@@ -2,10 +2,13 @@
 import csv
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
 import urllib.request
+import urllib.error
+from urllib.parse import urlparse
 import webbrowser
 from collections import Counter
 from functools import lru_cache
@@ -70,6 +73,9 @@ def table(name):
     with (ROOT/"data"/name).open(encoding="utf-8-sig",newline="") as f:
         return list(csv.DictReader(f))
 
+def is_deepseek():
+    return urlparse(os.getenv("AI_URL","")).hostname == "api.deepseek.com"
+
 @lru_cache
 def catalog():
     rows = table("Steam_enriched.csv")
@@ -77,6 +83,7 @@ def catalog():
     return {"languages":list(dict(langs.most_common())),
             "examples":json.loads((HERE/"examples.json").read_text()),
             "years":table("A_market_by_year.csv"),"groups":table("B_group4_summary.csv")[:4],
+            "provider":"DeepSeek" if is_deepseek() else "AI",
             "ai":all(os.getenv(k) for k in ("AI_KEY","AI_URL","AI_MODEL"))}
 
 @app.get("/api/catalog")
@@ -107,30 +114,61 @@ def compare(plans: tuple[Plan,Plan]):
             raise HTTPException(422,"请选择不重复且在样本中出现过的语言。")
     return evaluate(json.dumps([p.model_dump() for p in plans],ensure_ascii=False))
 
-# 不让模型重写数值。模型只选择行动优先级并生成不含数字的定性建议。
+def parse_advice(raw):
+    """只接受完整的决策与解释。定量内容由页面从当前计算结果填入。"""
+    obj = json.loads(raw.strip().removeprefix("```json").removesuffix("```").strip())
+    keys = {"choice","reason","action","risk"}
+    if not isinstance(obj,dict) or set(obj) != keys:
+        raise ValueError("建议结构不完整")
+    if obj["choice"] not in ("甲","乙","暂不选择"):
+        raise ValueError("无效方案")
+    for k in ("reason","action","risk"):
+        line = obj[k]
+        if not isinstance(line,str) or not 1 <= len(line.strip()) <= 100:
+            raise ValueError("建议内容无效")
+        if re.search(r"[\d%％]|[零〇一二两三四五六七八九十百千万亿]+(?:[点成倍条款种项元天周月年]|个?百分)|百分之|千分之",line):
+            raise ValueError("定量内容须由程序呈现")
+        obj[k] = line.strip()
+    return obj
+
+
 def ask_model(data):
     evidence = []
-    for p,b,c,s in zip(data["plans"],data["attention"],data["reputation"],data["similar"]):
-        evidence.append(dict(features={k:v for k,v in p.items() if k not in
+    for name,p,b,c,s in zip("甲乙",data["plans"],data["attention"],data["reputation"],data["similar"]):
+        evidence.append(dict(方案=name,语言数=p["fg_lang_count"],
+            简体中文="支持" if p["fg_zh_cn"] else "不支持",
+            features={k:v for k,v in p.items() if k not in
             ("fg_publishers","fg_developers","fg_genres","fg_tags5")},
             typical_reviews=b["reviews_median_hat"],probability_90=c["probability"],
             strict_n=c["matched_n"],sample=s["groups"]))
-    prompt = ("你是游戏发行顾问。以下是按顺序排列的甲乙方案。评测量仅代表讨论度，probability_90 是好评率达标概率。"
-              "仅据所给历史关联，用中文写简短的定性观察、验证本地化需求的具体行动和风险。"
-              "区分同类历史样本和模型估计。严格匹配不足十款需谨慎。不能推断因果或销量。"
-              "网页单独呈现数值，回答不要写数字、百分比或编造事实。纯文本，限三百字。")
+    prompt = """你帮预算有限、没有统计学基础的独立游戏开发者决定如何首发。
+只返回 JSON 对象，恰好四个字段，不要 Markdown：
+{"choice":"甲或乙或暂不选择","reason":"为什么值得这样选","action":"现在做什么，看到什么信号再投入","risk":"这次比较无法证明什么"}
+choice 只填甲、乙、暂不选择之一。优先给明确选择，配置相同或无法区分时选暂不选择。
+reason 说明推荐方案的取舍。typical_reviews 是评测条数估计，probability_90 是好评率达到百分之九十的概率。
+区分讨论度和口碑，不笼统地说差异大或小。若选语言较少的方案而另一套评测量更高，请解释为何仍值得节省翻译预算。
+action 给出开发者能立刻做的低成本动作和后续决策条件。不要假设已有玩家反馈，不承诺销量或回本。
+risk 结合实际变化解释局限。如果语种数量和简体中文支持同时改变，说明不能分清哪项起作用。
+strict_n 是口碑模型能参考的相近游戏数，sample 是同类历史分组。网页会自动展示数字和样本不足说明。
+每个解释字段用自然中文短句，尽量不超过五十字。不要写任何数值、百分号、编号或标题。避免“复算、达标率、归因、验证需求”等术语。"""
+    if data["plans"][0] == data["plans"][1]:
+        prompt += "\n当前两套输入完全相同，请选暂不选择，建议只改变一个设置再比较。"
     body = {"model":os.environ["AI_MODEL"],"messages":[{"role":"system","content":prompt},
             {"role":"user","content":json.dumps(evidence,ensure_ascii=False)}]}
     url = os.environ["AI_URL"]
+    if is_deepseek():
+        body.update(thinking={"type":"disabled"},response_format={"type":"json_object"},
+                    max_tokens=600,temperature=0.2)
     if not url.startswith(("https://","http://localhost:","http://127.0.0.1:")):
         raise ValueError("URL")
     req = urllib.request.Request(url,json.dumps(body).encode(),headers={
         "Content-Type":"application/json","Authorization":"Bearer "+os.environ["AI_KEY"]})
     with urllib.request.urlopen(req,timeout=15) as res:
         answer = json.load(res)["choices"][0]["message"]["content"].strip()
-    if not answer or any(ch.isdigit() or ch in "%％" for ch in answer):
-        raise ValueError("定量内容须由程序呈现")
-    return answer
+    advice = parse_advice(answer)
+    if data["plans"][0] == data["plans"][1] and advice["choice"] != "暂不选择":
+        raise ValueError("相同输入不应区分优劣")
+    return advice
 
 @app.post("/api/advice")
 def advise(plans: tuple[Plan,Plan],request: Request):
@@ -141,6 +179,14 @@ def advise(plans: tuple[Plan,Plan],request: Request):
         raise HTTPException(503,"尚未配置 AI 服务，仍可查看本地统计解读。")
     try:
         return {"answer":ask_model(data)}
+    except urllib.error.HTTPError as exc:
+        reason = {401:"密钥无效，请检查 AI_KEY 后重启服务。",402:"API 余额不足，请检查账户余额。",
+                  429:"请求过于频繁，请稍后重试。",400:"请核对模型名称及请求参数。"}
+        raise HTTPException(503,reason.get(exc.code,"AI 服务请求失败，请检查接口地址与服务状态。")) from exc
+    except (TimeoutError,urllib.error.URLError) as exc:
+        raise HTTPException(503,"AI 服务连接失败或超时，请检查网络后重试。") from exc
+    except (ValueError,KeyError,IndexError,TypeError) as exc:
+        raise HTTPException(503,"建议缺少必要内容或含有未核实的数字，请重新生成。") from exc
     except Exception as exc:
         raise HTTPException(503,"AI 服务超时、不可用或返回了未经核验的数字。请稍后重试。") from exc
 

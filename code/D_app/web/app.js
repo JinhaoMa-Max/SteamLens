@@ -49,6 +49,17 @@ createApp({setup(){
  const study=computed(()=>studies[tab.value-1])
  const diffs=computed(()=>Object.keys(fields).filter(k=>JSON.stringify(plans.value[0]?.[k])!==JSON.stringify(plans.value[1]?.[k])))
  const selected=computed(()=>result.value?.similar[sample.value])
+ const recommendation=computed(()=>{
+  if(!answer.value||!result.value)return ''
+  const choice=answer.value.choice
+  if(choice==='暂不选择')return '先不定首发方案'
+  const [a,b]=result.value.plans
+  const chosen=choice==='甲'?a:b
+  return '建议首发选方案'+choice+(a.fg_lang_count!==b.fg_lang_count?'，先支持 '+chosen.fg_lang_count+' 种语言':'')
+ })
+ const caution=computed(()=>result.value?.reputation.map((c,i)=>
+  c.sparse?'方案'+(i?'乙':'甲')+'只有 '+c.matched_n+' 款相近游戏可供参考，口碑预测需要谨慎看待。':''
+ ).join('')||'')
  watch(plans,()=>{revision++;result.value=null;error.value=answer.value=aiError.value=''}, {deep:true,flush:'sync'})
  function reset(){plans.value=copy(cat.value.examples).map(p=>({...p,fg_languages:p.fg_languages.split('|')}))}
  function payload(){return plans.value.map(p=>({...p,fg_languages:p.fg_languages.join('|')}))}
@@ -74,7 +85,10 @@ createApp({setup(){
  }
  async function advise(){
   const id=revision;asking.value=true;answer.value=aiError.value=''
-  try{const d=await api('advice',payload());if(id===revision)answer.value=d.answer}
+  try{const d=await api('advice',payload());if(id===revision){
+   answer.value=d.answer
+   requestAnimationFrame(()=>document.querySelector('.advisor')?.scrollIntoView({behavior:'smooth',block:'center'}))
+  }}
   catch(e){if(id===revision)aiError.value=e.message}finally{asking.value=false}
  }
  onMounted(async()=>{try{cat.value=await api('catalog');reset()}catch(e){error.value=e.message}})
@@ -82,5 +96,5 @@ createApp({setup(){
  const n=Math.round(d.attention[1].reviews_median_hat-d.attention[0].reviews_median_hat)
  const v=+(100*(d.reputation[1].probability-d.reputation[0].probability)).toFixed(2)
  return '乙相对甲，典型评测量估计差 '+(n>0?'+':'')+num(n)+' 条，高口碑概率差 '+(v>0?'+':'')+v.toFixed(2)+' 个百分点。'})
- return {cat,plans,tab,plot,nav,slugs,labels,flags,fields,chinese,study,copy,num,pct,diffs,reset,toggle,calculate,result,error,busy,sample,selected,delta,answer,aiError,asking,advise}
+ return {cat,plans,tab,plot,nav,slugs,labels,flags,fields,chinese,study,copy,num,pct,diffs,reset,toggle,calculate,result,error,busy,sample,selected,delta,answer,aiError,asking,advise,recommendation,caution}
 }}).mount('#app')
