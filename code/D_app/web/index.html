@@ -81,9 +81,32 @@
 <section><h3>本地统计解读</h3>
 <p>差异项包括{{diffs.map(k=>fields[k]).join('、')||'无（两套输入相同）'}}。{{result.plans[0].fg_zh_cn!==result.plans[1].fg_zh_cn?'简中支持也发生了变化，无法将差距单独归因于语言数量。':''}}评测量反映讨论度，达标概率不等于预计好评率。历史关联不能证明修改配置会增加销量。</p>
 <a href="#attention">关注度模型 ↗</a>　<a href="#rating">口碑模型 ↗</a></section>
-<section><h3>AI 发行建议</h3><p v-if="!cat.ai">未配置 AI 服务。当前仅展示真实模型结果和本地统计解读。</p>
-<template v-else><p>点击后将向配置的模型服务发送方案特征和汇总结果，不发送开发商、发行商名称或作品列表。</p><button class="btn" :disabled="asking" @click="advise">{{asking?'生成中…':'生成 AI 建议'}}</button></template>
-<p v-if="answer" style="white-space:pre-wrap">{{answer}}</p><p v-if="aiError" class="warn">{{aiError}}</p></section>
+<section class="advisor"><div class="row"><h3>AI 发行建议</h3>
+<button v-if="cat.ai" class="btn" :disabled="asking" @click="advise">{{asking?'正在分析两套方案…':answer?'重新生成':'生成 AI 建议'}}</button></div>
+<p v-if="!cat.ai">未配置 AI 服务。当前仅展示真实模型结果和本地统计解读。</p>
+<template v-else>
+<div v-if="!answer" class="grid"><div v-for="(b,i) in result.attention" class="evidence">
+<b>方案{{i?'乙':'甲'}} · {{result.plans[i].fg_lang_count}} 种语言，{{result.plans[i].fg_zh_cn?'含':'不含'}}简体中文</b>
+<div>典型评测量约 {{num(b.reviews_median_hat)}} 条 · 高口碑概率 {{pct(result.reputation[i].probability)}}</div>
+<small>口碑模型严格匹配 {{result.reputation[i].matched_n}} 款{{result.reputation[i].sparse?'，样本不足':''}}</small></div></div>
+<div aria-live="polite" :class="answer?'decision':'interpretation'">
+<template v-if="answer">
+<small>建议由 {{cat.provider}} 生成 · 数字来自当前方案和统计模型</small>
+<dl>
+<dt>推荐方案</dt><dd class="pick">{{recommendation}}</dd>
+<dt>推荐理由</dt><dd>{{answer.reason}}
+<div class="facts">
+<div>预计评测量　甲约 <b>{{num(result.attention[0].reviews_median_hat)}}</b> 条，乙约 <b>{{num(result.attention[1].reviews_median_hat)}}</b> 条</div>
+<div>好评率达到 90% 的可能性　甲 <b>{{pct(result.reputation[0].probability)}}</b>，乙 <b>{{pct(result.reputation[1].probability)}}</b></div>
+</div></dd>
+<dt>行动建议</dt><dd>{{answer.action}}</dd>
+<dt>风险提示</dt><dd>{{answer.risk}}<div v-if="caution">{{caution}}</div></dd>
+</dl>
+</template>
+<span v-else-if="asking">正在等待 {{cat.provider}} 根据当前方案和同类作品的统计结果返回建议…</span>
+<span v-else-if="aiError" class="warn">{{aiError}}</span>
+<span v-else>点击后将向 {{cat.provider}} 发送方案特征和汇总结果，不发送开发商、发行商名称或作品列表。</span>
+</div></template></section>
 </div></template>
 <footer>SteamLens　 /　 统计分析与建模　 ·　 SteamForecast × The Game Census × Fronkon Games　 ·　 v1.0-20261222　 <a href="/demo" target="_blank">系统演示报告 ↗</a></footer>
 </main></div></body></html>

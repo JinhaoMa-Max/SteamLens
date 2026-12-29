@@ -89,14 +89,24 @@ class Tests(unittest.TestCase):
             fake.side_effect=TimeoutError
             self.assertEqual(self.client.post("/api/advice",json=self.plans).status_code,503)
             fake.side_effect=None
-            for content,status in [("增加999条",503),("建议验证本地化需求",200)]:
+            good=dict(choice="甲",reason="先节省翻译预算。",action="先在社区收集反馈。",risk="不能把评测量当作销量。")
+            for content,status in [("只有一句建议",503),("{}",503),
+                    (json.dumps(dict(good,reason="增加999条")),503),
+                    (json.dumps(dict(good,choice="丙")),503),
+                    (json.dumps(dict(good,risk="销量能翻三倍")),503),
+                    (json.dumps(good),200)]:
                 fake.return_value.__enter__.return_value.read.return_value=json.dumps(
                     {"choices":[{"message":{"content":content}}]})
-                self.assertEqual(self.client.post("/api/advice",json=self.plans).status_code,status)
+                response=self.client.post("/api/advice",json=self.plans)
+                self.assertEqual(response.status_code,status)
+                if status==200:
+                    self.assertEqual(response.json()["answer"],good)
             request = fake.call_args.args[0]
             body = json.loads(request.data)
             evidence = json.loads(body["messages"][1]["content"])
             self.assertEqual([e["typical_reviews"] for e in evidence], [821.8,2470.5])
+            self.assertEqual([(e["方案"],e["语言数"],e["简体中文"]) for e in evidence],
+                             [("甲",3,"不支持"),("乙",10,"支持")])
         self.compare()
 
 if __name__=="__main__":
